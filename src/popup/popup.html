@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <title>GChat Priority Filter</title>
+  <link rel="stylesheet" href="popup.css"/>
+</head>
+<body>
+  <header>
+    <span class="logo">GP</span>
+    <h1>GChat Priority Filter</h1>
+    <div class="toggle on" id="toggle-enabled" title="Enable / disable"></div>
+  </header>
+
+  <!-- Stats -->
+  <div class="stats" id="stats">
+    <div class="stat" data-priority="P1_URGENT">🔴 <span id="count-p1">0</span></div>
+    <div class="stat" data-priority="P2_ACTION">🟡 <span id="count-p2">0</span></div>
+    <div class="stat" data-priority="P3_FYI">🟢 <span id="count-p3">0</span></div>
+    <div class="stat" data-priority="P4_NOISE">⚪ <span id="count-p4">0</span></div>
+  </div>
+
+  <!-- Filter -->
+  <section class="section">
+    <h2>Show messages</h2>
+    <label><input type="checkbox" value="P1_URGENT" checked> 🔴 Urgent</label>
+    <label><input type="checkbox" value="P2_ACTION" checked> 🟡 Action Needed</label>
+    <label><input type="checkbox" value="P3_FYI" checked> 🟢 FYI</label>
+    <label><input type="checkbox" value="P4_NOISE" checked> ⚪ Noise</label>
+  </section>
+
+  <!-- Your Profile -->
+  <section class="section">
+    <h2>Your Profile</h2>
+    <input type="text" id="user-name"  placeholder="Your display name (e.g. Irwan)"/>
+    <input type="text" id="user-title" placeholder="Title (e.g. Lead Data Analyst)"/>
+    <input type="text" id="user-team"  placeholder="Team (e.g. Buyer Experience)"/>
+    <textarea id="user-scope" rows="3" placeholder="Your scope — comma separated&#10;e.g. recommendation system, search ranking, campaigns, fraud"></textarea>
+    <button id="save-profile">Save Profile</button>
+    <p id="profile-status"></p>
+  </section>
+
+  <!-- Settings -->
+  <section class="section">
+    <h2>API Key</h2>
+    <input type="password" id="api-key" placeholder="sk-ant-..."/>
+    <button id="save-key">Save</button>
+    <p id="save-status"></p>
+  </section>
+
+  <script src="popup.js"></script>
+</body>
+</html>

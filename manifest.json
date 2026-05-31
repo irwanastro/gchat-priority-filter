@@ -1,0 +1,31 @@
+{
+  "manifest_version": 3,
+  "name": "GChat Priority Filter",
+  "version": "1.0.0",
+  "description": "AI-powered message priority classifier for Google Chat",
+  "permissions": ["activeTab", "storage", "scripting"],
+  "host_permissions": [
+    "https://chat.google.com/*",
+    "https://api.deepseek.com/*"
+  ],
+  "background": {
+    "service_worker": "src/background/service-worker.js",
+    "type": "module"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://chat.google.com/*"],
+      "js": ["src/content/content.js"],
+      "css": ["src/content/content.css"],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_popup": "src/popup/popup.html",
+    "default_icon": {
+      "16": "assets/icons/icon16.png",
+      "48": "assets/icons/icon48.png",
+      "128": "assets/icons/icon128.png"
+    }
+  }
+}

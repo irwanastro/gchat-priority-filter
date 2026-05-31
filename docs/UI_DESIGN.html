@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>UI Design — GChat Priority Filter</title>
+  <style>
+    :root {
+      --blue:        #1a73e8;
+      --blue-light:  #e8f0fe;
+      --blue-dark:   #1557b0;
+      --red:         #d93025;
+      --red-light:   #fce8e6;
+      --yellow:      #b06000;
+      --yellow-light:#fef7e0;
+      --green:       #1e8e3e;
+      --green-light: #e6f4ea;
+      --gray:        #5f6368;
+      --gray-light:  #f1f3f4;
+      --border:      #dadce0;
+      --bg:          #f8f9fa;
+      --white:       #ffffff;
+      --text:        #202124;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Google Sans', 'Segoe UI', sans-serif;
+      background: #f0f4f8;
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    /* ─── PAGE HEADER ─────────────────────────────────────── */
+    .page-header {
+      background: var(--white);
+      border-bottom: 1px solid var(--border);
+      padding: 20px 48px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      position: sticky; top: 0; z-index: 200;
+    }
+    .page-logo {
+      width: 36px; height: 36px; background: var(--blue);
+      border-radius: 8px; display: flex; align-items: center;
+      justify-content: center; color: white; font-weight: 700; font-size: 15px;
+    }
+    .page-header h1 { font-size: 18px; font-weight: 600; }
+    .page-header .chip {
+      margin-left: auto;
+      background: var(--blue-light); color: var(--blue);
+      font-size: 12px; font-weight: 600; padding: 3px 12px;
+      border-radius: 12px;
+    }
+
+    /* ─── LAYOUT ──────────────────────────────────────────── */
+    .page-body { max-width: 1200px; margin: 0 auto; padding: 40px 32px 80px; }
+
+    .section { margin-bottom: 56px; }
+    .section-title {
+      font-size: 11px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 1px; color: var(--gray);
+      margin-bottom: 20px; padding-bottom: 10px;
+      border-bottom: 2px solid var(--border);
+    }
+
+    .row { display: flex; gap: 24px; flex-wrap: wrap; align-items: flex-start; }
+    .col { display: flex; flex-direction: column; gap: 12px; }
+
+    .label {
+      font-size: 11px; font-weight: 600; text-transform: uppercase;
+      letter-spacing: 0.6px; color: var(--gray); margin-bottom: 6px;
+    }
+    .frame {
+      background: var(--white); border: 1px solid var(--border);
+      border-radius: 16px; padding: 24px;
+    }
+    .frame-title {
+      font-size: 12px; font-weight: 600; color: var(--gray);
+      margin-bottom: 16px; padding-bottom: 10px; border-bottom: 1px solid var(--border);
+    }
+
+    /* ─── BADGE COMPONENTS ────────────────────────────────── */
+    .gcpf-badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 2px 8px; border-radius: 12px;
+      font-size: 11px; font-weight: 600;
+      margin-left: 6px; vertical-align: middle;
+      user-select: none; cursor: pointer;
+      font-family: 'Google Sans', sans-serif;
+      transition: opacity 0.15s, box-shadow 0.15s;
+      white-space: nowrap;
+    }
+    .gcpf-badge:hover { box-shadow: 0 1px 4px rgba(0,0,0,0.18); }
+    .gcpf-badge--p1      { background: var(--red-light);    color: var(--red);    }
+    .gcpf-badge--p2      { background: var(--yellow-light); color: var(--yellow); }
+    .gcpf-badge--p3      { background: var(--green-light);  color: var(--green);  }
+    .gcpf-badge--p4      { background: var(--gray-light);   color: var(--gray);   }
+    .gcpf-badge--loading { background: var(--gray-light);   color: #9aa0a6; animation: pulse 1.2s ease-in-out infinite; }
+
+    @keyframes pulse { 0%,100%{ opacity:1 } 50%{ opacity:0.45 } }
+
+    /* ─── POPUP COMPONENT ─────────────────────────────────── */
+    .popup {
+      width: 280px;
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.12);
+    }
+    .popup-header {
+      display: flex; align-items: center; gap: 10px;
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .popup-logo {
+      width: 26px; height: 26px; background: var(--blue);
+      border-radius: 6px; display: flex; align-items: center;
+      justify-content: center; color: white; font-weight: 700; font-size: 12px;
+    }
+    .popup-header h2 { font-size: 13px; font-weight: 600; }
+    .popup-toggle {
+      margin-left: auto;
+      width: 32px; height: 18px; background: var(--blue);
+      border-radius: 9px; position: relative; cursor: pointer; flex-shrink: 0;
+    }
+    .popup-toggle::after {
+      content: ''; position: absolute;
+      right: 2px; top: 2px;
+      width: 14px; height: 14px; background: white; border-radius: 50%;
+    }
+    .popup-toggle.off { background: var(--border); }
+    .popup-toggle.off::after { right: auto; left: 2px; }
+
+    .popup-stats {
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      border-bottom: 1px solid var(--border);
+    }
+    .popup-stat {
+      padding: 10px 6px; text-align: center;
+      font-size: 11px; font-weight: 600;
+      cursor: pointer; border-right: 1px solid var(--border);
+      transition: background 0.1s;
+    }
+    .popup-stat:last-child { border-right: none; }
+    .popup-stat:hover { background: var(--bg); }
+    .popup-stat .stat-num { font-size: 16px; font-weight: 700; display: block; }
+    .popup-stat.p1 .stat-num { color: var(--red); }
+    .popup-stat.p2 .stat-num { color: var(--yellow); }
+    .popup-stat.p3 .stat-num { color: var(--green); }
+    .popup-stat.p4 .stat-num { color: var(--gray); }
+
+    .popup-section {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .popup-section:last-child { border-bottom: none; }
+    .popup-section-title {
+      font-size: 10px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.7px; color: var(--gray); margin-bottom: 10px;
+    }
+    .filter-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 5px 0; cursor: pointer;
+    }
+    .filter-row label {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 13px; cursor: pointer;
+    }
+    .filter-row input[type="checkbox"] { accent-color: var(--blue); width: 14px; height: 14px; }
+    .filter-count {
+      font-size: 11px; font-weight: 600; padding: 1px 7px;
+      border-radius: 10px;
+    }
+    .filter-count.p1 { background: var(--red-light); color: var(--red); }
+    .filter-count.p2 { background: var(--yellow-light); color: var(--yellow); }
+    .filter-count.p3 { background: var(--green-light); color: var(--green); }
+    .filter-count.p4 { background: var(--gray-light); color: var(--gray); }
+
+    .api-input {
+      width: 100%; padding: 7px 10px;
+      border: 1px solid var(--border); border-radius: 6px;
+      font-size: 12px; margin-bottom: 8px; color: var(--text);
+      font-family: monospace;
+    }
+    .api-input:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 2px var(--blue-light); }
+    .btn-save {
+      width: 100%; padding: 7px;
+      background: var(--blue); color: white;
+      border: none; border-radius: 6px; cursor: pointer;
+      font-size: 13px; font-weight: 600;
+      transition: background 0.15s;
+    }
+    .btn-save:hover { background: var(--blue-dark); }
+    .save-ok { font-size: 11px; color: var(--green); margin-top: 5px; }
+
+    /* ─── GCHAT SIMULATION ────────────────────────────────── */
+    .gchat-shell {
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+    }
+    .gchat-topbar {
+      background: white; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; gap: 12px;
+      padding: 10px 20px; font-size: 13px;
+    }
+    .gchat-topbar .space-name { font-weight: 600; font-size: 14px; }
+    .gchat-topbar .space-meta { color: var(--gray); font-size: 12px; }
+
+    .gchat-body { display: flex; height: 420px; }
+
+    .gchat-sidebar {
+      width: 220px; border-right: 1px solid var(--border);
+      padding: 8px 0; overflow-y: auto; flex-shrink: 0;
+    }
+    .sidebar-section-label {
+      font-size: 11px; font-weight: 700; color: var(--gray);
+      text-transform: uppercase; letter-spacing: 0.5px;
+      padding: 8px 16px 4px;
+    }
+    .sidebar-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 7px 16px; cursor: pointer; font-size: 13px;
+      position: relative; transition: background 0.1s;
+    }
+    .sidebar-item:hover { background: var(--bg); }
+    .sidebar-item.active { background: var(--blue-light); color: var(--blue); font-weight: 600; }
+    .sidebar-avatar {
+      width: 28px; height: 28px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 700; color: white; flex-shrink: 0;
+    }
+    .sidebar-item-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .sidebar-badge {
+      font-size: 10px; font-weight: 700; padding: 1px 5px;
+      border-radius: 8px; flex-shrink: 0;
+    }
+    .sidebar-badge.p1 { background: var(--red-light); color: var(--red); }
+    .sidebar-badge.p2 { background: var(--yellow-light); color: var(--yellow); }
+
+    .gchat-messages {
+      flex: 1; padding: 16px 20px; overflow-y: auto;
+      display: flex; flex-direction: column; gap: 2px;
+    }
+    .msg-row {
+      display: flex; gap: 12px; padding: 6px 10px;
+      border-radius: 8px; transition: background 0.1s;
+      position: relative;
+    }
+    .msg-row:hover { background: var(--bg); }
+    .msg-row.highlight--p1 {
+      border-left: 3px solid var(--red);
+      padding-left: 7px;
+      background: rgba(217, 48, 37, 0.04);
+      border-radius: 0 8px 8px 0;
+    }
+    .msg-row.gcpf-hidden { display: none; }
+    .msg-avatar {
+      width: 32px; height: 32px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 13px; font-weight: 700; color: white; flex-shrink: 0; margin-top: 2px;
+    }
+    .msg-body { flex: 1; min-width: 0; }
+    .msg-header { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+    .msg-sender { font-size: 13px; font-weight: 600; }
+    .msg-time { font-size: 11px; color: var(--gray); }
+    .msg-text { font-size: 13px; color: var(--text); margin-top: 2px; line-height: 1.45; }
+
+    /* ─── OVERRIDE MENU ───────────────────────────────────── */
+    .override-menu {
+      background: white; border: 1px solid var(--border);
+      border-radius: 10px; box-shadow: 0 4px 16px rgba(0,0,0,0.14);
+      padding: 4px 0; min-width: 160px; overflow: hidden;
+    }
+    .override-menu-title {
+      font-size: 10px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.6px; color: var(--gray);
+      padding: 8px 14px 4px;
+    }
+    .override-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 8px 14px; cursor: pointer; font-size: 13px;
+      transition: background 0.1s;
+    }
+    .override-item:hover { background: var(--bg); }
+    .override-item.active { background: var(--blue-light); }
+    .override-dot {
+      width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+    }
+    .override-dot.p1 { background: var(--red); }
+    .override-dot.p2 { background: #f9ab00; }
+    .override-dot.p3 { background: var(--green); }
+    .override-dot.p4 { background: var(--gray); }
+
+    /* ─── STATE CARDS ─────────────────────────────────────── */
+    .state-card {
+      background: white; border: 1px solid var(--border);
+      border-radius: 12px; padding: 20px; text-align: center;
+      min-width: 180px;
+    }
+    .state-icon { font-size: 28px; margin-bottom: 8px; }
+    .state-title { font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+    .state-desc { font-size: 12px; color: var(--gray); }
+    .state-card.error { border-color: #fca5a5; background: #fff5f5; }
+    .state-card.warn  { border-color: #fde68a; background: #fffdf0; }
+    .state-card.ok    { border-color: #86efac; background: #f0fdf4; }
+
+    /* ─── COLOR PALETTE ───────────────────────────────────── */
+    .palette { display: flex; gap: 12px; flex-wrap: wrap; }
+    .swatch {
+      width: 80px; border-radius: 10px; overflow: hidden;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+    }
+    .swatch-color { height: 48px; }
+    .swatch-info {
+      background: white; padding: 6px 8px;
+      font-size: 11px; line-height: 1.5;
+    }
+    .swatch-info strong { display: block; font-size: 12px; }
+
+    /* ─── TYPE SCALE ──────────────────────────────────────── */
+    .type-row {
+      display: flex; align-items: baseline; gap: 16px;
+      padding: 10px 0; border-bottom: 1px solid var(--border);
+    }
+    .type-row:last-child { border-bottom: none; }
+    .type-meta { font-size: 11px; color: var(--gray); min-width: 120px; }
+
+    /* ─── SPACING ─────────────────────────────────────────── */
+    .spacing-row { display: flex; align-items: center; gap: 12px; padding: 6px 0; }
+    .spacing-box { background: var(--blue-light); border-radius: 3px; flex-shrink: 0; }
+    .spacing-label { font-size: 12px; color: var(--gray); }
+
+    /* ─── ANNOTATIONS ─────────────────────────────────────── */
+    .annotation {
+      background: #fffbe6; border: 1px solid #f9e04b;
+      border-radius: 8px; padding: 10px 14px;
+      font-size: 12px; color: #5a4200;
+      display: flex; gap: 8px; align-items: flex-start;
+    }
+    .annotation::before { content: '⚠️'; flex-shrink: 0; }
+
+    /* ─── BADGE SHOWCASE ──────────────────────────────────── */
+    .badge-grid {
+      display: flex; flex-direction: column; gap: 12px;
+    }
+    .badge-row {
+      display: flex; align-items: center; gap: 12px;
+      padding: 12px 16px; background: white;
+      border: 1px solid var(--border); border-radius: 10px;
+    }
+    .badge-row .badge-label { font-size: 12px; color: var(--gray); min-width: 70px; }
+    .badge-row .badge-name  { font-size: 13px; font-weight: 600; flex: 1; }
+    .badge-row .badge-code  { font-family: monospace; font-size: 11px; color: var(--gray); }
+  </style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════════
+     PAGE HEADER
+════════════════════════════════════════════════════════════ -->
+<div class="page-header">
+  <div class="page-logo">GP</div>
+  <h1>GChat Priority Filter — UI Design System</h1>
+  <span class="chip">Design Reference · v1.0</span>
+</div>
+
+<div class="page-body">
+
+
+  <!-- ═══════════════════════════════════════════════════════
+       1. DESIGN TOKENS
+  ════════════════════════════════════════════════════════ -->
+  <div class="section">
+    <div class="section-title">1 · Design Tokens</div>
+    <div class="row" style="gap:40px; align-items:flex-start;">
+
+      <!-- Color Palette -->
+      <div class="col">
+        <div class="label">Color Palette</div>
+        <div class="palette">
+          <div class="swatch">
+            <div class="swatch-color" style="background:#1a73e8;"></div>
+            <div class="swatch-info"><strong>Blue</strong>#1a73e8<br>Primary action</div>
+          </div>
+          <div class="swatch">
+            <div class="swatch-color" style="background:#d93025;"></div>
+            <div class="swatch-info"><strong>Red</strong>#d93025<br>P1 Urgent</div>
+          </div>
+          <div class="swatch">
+            <div class="swatch-color" style="background:#f9ab00;"></div>
+            <div class="swatch-info"><strong>Amber</strong>#f9ab00<br>P2 Action</div>
+          </div>
+          <div class="swatch">
+            <div class="swatch-color" style="background:#1e8e3e;"></div>
+            <div class="swatch-info"><strong>Green</strong>#1e8e3e<br>P3 FYI</div>
+          </div>
+          <div class="swatch">
+            <div class="swatch-color" style="background:#5f6368;"></div>
+            <div class="swatch-info"><strong>Gray</strong>#5f6368<br>P4 Noise</div>
+          </div>
+          <div class="swatch">
+            <div class="swatch-color" style="background:#202124;"></div>
+            <div class="swatch-info"><strong>Ink</strong>#202124<br>Body text</div>
+          </div>
+          <div class="swatch">
+            <div class="swatch-color" style="background:#dadce0; border:1px solid #eee;"></div>
+            <div class="swatch-info"><strong>Border</strong>#dadce0<br>Dividers</div>
+          </div>
+          <div class="swatch">
+            <div class="swatch-color" style="background:#f8f9fa; border:1px solid #eee;"></div>
+            <div class="swatch-info"><strong>Surface</strong>#f8f9fa<br>Backgrounds</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Type Scale -->
+      <div class="col" style="flex:1; min-width:280px;">
+        <div class="label">Type Scale</div>
+        <div class="frame" style="padding:16px 20px;">
+          <div class="type-row">
+            <span class="type-meta">Popup heading · 13px/600</span>
+            <span style="font-size:13px; font-weight:600;">GChat Priority Filter</span>
+          </div>
+          <div class="type-row">
+            <span class="type-meta">Section label · 10px/700 caps</span>
+            <span style="font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:0.7px; color:var(--gray);">Show Messages</span>
+          </div>
+          <div class="type-row">
+            <span class="type-meta">Body · 13px/400</span>
+            <span style="font-size:13px;">Orders stuck in pending state</span>
+          </div>
+          <div class="type-row">
+            <span class="type-meta">Badge · 11px/600</span>
+            <span class="gcpf-badge gcpf-badge--p1">🔴 Urgent</span>
+          </div>
+          <div class="type-row">
+            <span class="type-meta">Timestamp · 11px/400 gray</span>
+            <span style="font-size:11px; color:var(--gray);">10:32 AM</span>
+          </div>
+          <div class="type-row">
+            <span class="type-meta">Count chip · 11px/600</span>
+            <span class="filter-count p1">3</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Spacing -->
+      <div class="col">
+        <div class="label">Spacing Scale</div>
+        <div class="frame" style="padding:16px 20px;">
+          <div class="spacing-row">
+            <div class="spacing-box" style="width:4px; height:16px;"></div>
+            <span class="spacing-label">4px — badge gap, icon pad</span>
+          </div>
+          <div class="spacing-row">
+            <div class="spacing-box" style="width:6px; height:16px;"></div>
+            <span class="spacing-label">6px — badge margin-left</span>
+          </div>
+          <div class="spacing-row">
+            <div class="spacing-box" style="width:8px; height:16px;"></div>
+            <span class="spacing-label">8px — badge padding-x</span>
+          </div>
+          <div class="spacing-row">
+            <div class="spacing-box" style="width:12px; height:16px;"></div>
+            <span class="spacing-label">12px — msg avatar gap</span>
+          </div>
+          <div class="spacing-row">
+            <div class="spacing-box" style="width:16px; height:16px;"></div>
+            <span class="spacing-label">16px — popup padding</span>
+          </div>
+          <div class="spacing-row">
+            <div class="spacing-box" style="width:24px; height:16px;"></div>
+            <span class="spacing-label">24px — section padding</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+
+  <!-- ═══════════════════════════════════════════════════════
+       2. BADGE COMPONENTS
+  ════════════════════════════════════════════════════════ -->
+  <div class="section">
+    <div class="section-title">2 · Badge Components</div>
+    <div class="row">
+
+      <!-- All badge variants -->
+      <div class="col" style="flex:1; min-width:320px;">
+        <div class="label">All Variants</div>
+        <div class="badge-grid">
+          <div class="badge-row">
+            <span class="badge-label">P1_URGENT</span>
+            <span class="gcpf-badge gcpf-badge--p1">🔴 Urgent</span>
+            <span class="badge-name">Urgent</span>
+            <span class="badge-code">#fce8e6 / #d93025</span>
+          </div>
+          <div class="badge-row">
+            <span class="badge-label">P2_ACTION</span>
+            <span class="gcpf-badge gcpf-badge--p2">🟡 Action</span>
+            <span class="badge-name">Action Needed</span>
+            <span class="badge-code">#fef7e0 / #b06000</span>
+          </div>
+          <div class="badge-row">
+            <span class="badge-label">P3_FYI</span>
+            <span class="gcpf-badge gcpf-badge--p3">🟢 FYI</span>
+            <span class="badge-name">FYI</span>
+            <span class="badge-code">#e6f4ea / #1e8e3e</span>
+          </div>
+          <div class="badge-row">
+            <span class="badge-label">P4_NOISE</span>
+            <span class="gcpf-badge gcpf-badge--p4">⚪ Noise</span>
+            <span class="badge-name">Noise</span>
+            <span class="badge-code">#f1f3f4 / #5f6368</span>
+          </div>
+          <div class="badge-row">
+            <span class="badge-label">Loading</span>
+            <span class="gcpf-badge gcpf-badge--loading">⏳ …</span>
+            <span class="badge-name">Classifying</span>
+            <span class="badge-code">pulse animation</span>
+          </div>
+          <div class="badge-row">
+            <span class="badge-label">Error</span>
+            <span class="gcpf-badge gcpf-badge--p4">⚪</span>
+            <span class="badge-name">API failed fallback</span>
+            <span class="badge-code">neutral gray</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Badge in context -->
+      <div class="col">
+        <div class="label">Badges In Context (inline with sender name)</div>
+        <div class="frame">
+          <div style="padding:8px 0; border-bottom:1px solid var(--border); margin-bottom:8px;">
+            <span style="font-size:13px; font-weight:600; color:var(--text);">Reza Pratama</span>
+            <span class="gcpf-badge gcpf-badge--p1">🔴 Urgent</span>
+            <span style="font-size:11px; color:var(--gray); margin-left:6px;">10:14 AM</span>
+            <p style="font-size:13px; margin-top:4px;">Dashboard down! Orders not showing since 10 min ago</p>
+          </div>
+          <div style="padding:8px 0; border-bottom:1px solid var(--border); margin-bottom:8px;">
+            <span style="font-size:13px; font-weight:600; color:var(--text);">Siti Rahma</span>
+            <span class="gcpf-badge gcpf-badge--p2">🟡 Action</span>
+            <span style="font-size:11px; color:var(--gray); margin-left:6px;">10:19 AM</span>
+            <p style="font-size:13px; margin-top:4px;">Can you check yesterday's GMV drop?</p>
+          </div>
+          <div style="padding:8px 0; border-bottom:1px solid var(--border); margin-bottom:8px;">
+            <span style="font-size:13px; font-weight:600; color:var(--text);">Budi Santoso</span>
+            <span class="gcpf-badge gcpf-badge--p3">🟢 FYI</span>
+            <span style="font-size:11px; color:var(--gray); margin-left:6px;">10:25 AM</span>
+            <p style="font-size:13px; margin-top:4px;">Weekly KPI deck has been updated</p>
+          </div>
+          <div style="padding:8px 0;">
+            <span style="font-size:13px; font-weight:600; color:var(--text);">Andi Kurniawan</span>
+            <span class="gcpf-badge gcpf-badge--p4">⚪ Noise</span>
+            <span style="font-size:11px; color:var(--gray); margin-left:6px;">10:31 AM</span>
+            <p style="font-size:13px; margin-top:4px;">Anyone wants to grab lunch? 😄</p>
+          </div>
+        </div>
+        <div class="annotation">
+          Badge injects after <code style="font-family:monospace;">.gcpf-badge</code> appended after sender name element. Never modify existing DOM nodes.
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+
+  <!-- ═══════════════════════════════════════════════════════
+       3. EXTENSION POPUP — ALL STATES
+  ════════════════════════════════════════════════════════ -->
+  <div class="section">
+    <div class="section-title">3 · Extension Popup</div>
+    <div class="row" style="align-items:flex-start; gap:32px; flex-wrap:wrap;">
+
+      <!-- State A: Active with data -->
+      <div class="col">
+        <div class="label">A · Active — Messages Classified</div>
+        <div class="popup">
+          <div class="popup-header">
+            <div class="popup-logo">GP</div>
+            <h2>GChat Priority Filter</h2>
+            <div class="popup-toggle" title="Enabled"></div>
+          </div>
+          <div class="popup-stats">
+            <div class="popup-stat p1"><span class="stat-num">3</span>🔴</div>
+            <div class="popup-stat p2"><span class="stat-num">7</span>🟡</div>
+            <div class="popup-stat p3"><span class="stat-num">14</span>🟢</div>
+            <div class="popup-stat p4"><span class="stat-num">28</span>⚪</div>
+          </div>
+          <div class="popup-section">
+            <div class="popup-section-title">Show Messages</div>
+            <div class="filter-row">
+              <label><input type="checkbox" checked> 🔴 Urgent</label>
+              <span class="filter-count p1">3</span>
+            </div>
+            <div class="filter-row">
+              <label><input type="checkbox" checked> 🟡 Action Needed</label>
+              <span class="filter-count p2">7</span>
+            </div>
+            <div class="filter-row">
+              <label><input type="checkbox" checked> 🟢 FYI</label>
+              <span class="filter-count p3">14</span>
+            </div>
+            <div class="filter-row">
+              <label><input type="checkbox"> ⚪ Noise</label>
+              <span class="filter-count p4">28</span>
+            </div>
+          </div>
+          <div class="popup-section">
+            <div class="popup-section-title">API Key</div>
+            <input class="api-input" type="password" value="sk-ant-api03-••••••••" readonly/>
+            <button class="btn-save">Save Key</button>
+            <p class="save-ok">✓ Key saved</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- State B: No API key -->
+      <div class="col">
+        <div class="label">B · No API Key Configured</div>
+        <div class="popup">
+          <div class="popup-header">
+            <div class="popup-logo">GP</div>
+            <h2>GChat Priority Filter</h2>
+            <div class="popup-toggle off" title="No key"></div>
+          </div>
+          <div style="padding:20px 16px; text-align:center; border-bottom:1px solid var(--border);">
+            <div style="font-size:28px; margin-bottom:10px;">🔑</div>
+            <div style="font-size:13px; font-weight:600; margin-bottom:6px;">API Key Required</div>
+            <div style="font-size:12px; color:var(--gray);">Add your DeepSeek API key below to start classifying messages.</div>
+          </div>
+          <div class="popup-section">
+            <div class="popup-section-title">API Key</div>
+            <input class="api-input" type="password" placeholder="sk-ant-api03-…"/>
+            <button class="btn-save">Save Key</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- State C: Disabled -->
+      <div class="col">
+        <div class="label">C · Extension Disabled</div>
+        <div class="popup" style="opacity:0.75;">
+          <div class="popup-header">
+            <div class="popup-logo" style="background:var(--gray);">GP</div>
+            <h2 style="color:var(--gray);">GChat Priority Filter</h2>
+            <div class="popup-toggle off"></div>
+          </div>
+          <div style="padding:20px 16px; text-align:center; border-bottom:1px solid var(--border);">
+            <div style="font-size:28px; margin-bottom:10px;">⏸️</div>
+            <div style="font-size:13px; font-weight:600; color:var(--gray); margin-bottom:6px;">Paused</div>
+            <div style="font-size:12px; color:var(--gray);">Toggle the switch to re-enable classification.</div>
+          </div>
+          <div class="popup-section">
+            <div class="popup-section-title">Show Messages</div>
+            <div class="filter-row" style="opacity:0.45; pointer-events:none;">
+              <label><input type="checkbox" disabled> 🔴 Urgent</label>
+              <span class="filter-count p1">—</span>
+            </div>
+            <div class="filter-row" style="opacity:0.45; pointer-events:none;">
+              <label><input type="checkbox" disabled> 🟡 Action</label>
+              <span class="filter-count p2">—</span>
+            </div>
+            <div class="filter-row" style="opacity:0.45; pointer-events:none;">
+              <label><input type="checkbox" disabled> 🟢 FYI</label>
+              <span class="filter-count p3">—</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+
+  <!-- ═══════════════════════════════════════════════════════
+       4. GOOGLE CHAT SIMULATION
+  ════════════════════════════════════════════════════════ -->
+  <div class="section">
+    <div class="section-title">4 · Google Chat UI Simulation</div>
+
+    <!-- Sub-label -->
+    <div style="margin-bottom:16px;">
+      <div class="annotation">
+        This simulates what Google Chat looks like after the content script injects badges. The sidebar shows priority indicators on space rows. P1 messages get a red left-border highlight on the message row.
+      </div>
+    </div>
+
+    <div class="gchat-shell">
+      <div class="gchat-topbar">
+        <span style="font-size:20px;">💬</span>
+        <div>
+          <div class="space-name"># ops-incident-channel</div>
+          <div class="space-meta">12 members</div>
+        </div>
+      </div>
+
+      <div class="gchat-body">
+        <!-- Sidebar -->
+        <div class="gchat-sidebar">
+          <div class="sidebar-section-label">Spaces</div>
+
+          <div class="sidebar-item active">
+            <div class="sidebar-avatar" style="background:#d93025;">OI</div>
+            <span class="sidebar-item-name"># ops-incident</span>
+            <span class="sidebar-badge p1">P1</span>
+          </div>
+          <div class="sidebar-item">
+            <div class="sidebar-avatar" style="background:#1a73e8;">DA</div>
+            <span class="sidebar-item-name"># data-analytics</span>
+            <span class="sidebar-badge p2">P2</span>
+          </div>
+          <div class="sidebar-item">
+            <div class="sidebar-avatar" style="background:#1e8e3e;">GM</div>
+            <span class="sidebar-item-name"># gmv-reports</span>
+          </div>
+          <div class="sidebar-item">
+            <div class="sidebar-avatar" style="background:#b06000;">DS</div>
+            <span class="sidebar-item-name"># dark-store-team</span>
+          </div>
+          <div class="sidebar-item">
+            <div class="sidebar-avatar" style="background:#5f6368;">SO</div>
+            <span class="sidebar-item-name"># social-obrolan</span>
+          </div>
+
+          <div class="sidebar-section-label" style="margin-top:8px;">Direct Messages</div>
+          <div class="sidebar-item">
+            <div class="sidebar-avatar" style="background:#7b61ff;">RP</div>
+            <span class="sidebar-item-name">Reza Pratama</span>
+            <span class="sidebar-badge p1">P1</span>
+          </div>
+          <div class="sidebar-item">
+            <div class="sidebar-avatar" style="background:#e37400;">SR</div>
+            <span class="sidebar-item-name">Siti Rahma</span>
+          </div>
+        </div>
+
+        <!-- Messages -->
+        <div class="gchat-messages">
+
+          <!-- P1 message — red highlight -->
+          <div class="msg-row highlight--p1">
+            <div class="msg-avatar" style="background:#d93025;">RP</div>
+            <div class="msg-body">
+              <div class="msg-header">
+                <span class="msg-sender">Reza Pratama</span>
+                <span class="gcpf-badge gcpf-badge--p1">🔴 Urgent</span>
+                <span class="msg-time">10:14 AM</span>
+              </div>
+              <div class="msg-text">🚨 Dashboard down! Orders not showing since 10 min ago. Rider app also affected. Need immediate check from data team.</div>
+            </div>
+          </div>
+
+          <!-- P1 reply -->
+          <div class="msg-row highlight--p1">
+            <div class="msg-avatar" style="background:#7b61ff;">AK</div>
+            <div class="msg-body">
+              <div class="msg-header">
+                <span class="msg-sender">Andi Kurniawan</span>
+                <span class="gcpf-badge gcpf-badge--p1">🔴 Urgent</span>
+                <span class="msg-time">10:16 AM</span>
+              </div>
+              <div class="msg-text">Confirmed — pipeline job failed at 10:07. Escalating to eng team now. ETA 15 min.</div>
+            </div>
+          </div>
+
+          <!-- P2 message -->
+          <div class="msg-row">
+            <div class="msg-avatar" style="background:#e37400;">SR</div>
+            <div class="msg-body">
+              <div class="msg-header">
+                <span class="msg-sender">Siti Rahma</span>
+                <span class="gcpf-badge gcpf-badge--p2">🟡 Action</span>
+                <span class="msg-time">10:19 AM</span>
+              </div>
+              <div class="msg-text">Irwan, can you check yesterday's GMV drop in Bandung? Looks like -18% vs last week. Need analysis before the 2pm call.</div>
+            </div>
+          </div>
+
+          <!-- Loading state -->
+          <div class="msg-row">
+            <div class="msg-avatar" style="background:#1e8e3e;">BS</div>
+            <div class="msg-body">
+              <div class="msg-header">
+                <span class="msg-sender">Budi Santoso</span>
+                <span class="gcpf-badge gcpf-badge--loading">⏳ …</span>
+                <span class="msg-time">10:22 AM</span>
+              </div>
+              <div class="msg-text">Promo campaign performance deck for Q2 is ready. Slides in Drive.</div>
+            </div>
+          </div>
+
+          <!-- P3 message -->
+          <div class="msg-row">
+            <div class="msg-avatar" style="background:#1a73e8;">DN</div>
+            <div class="msg-body">
+              <div class="msg-header">
+                <span class="msg-sender">Dewi Nuraini</span>
+                <span class="gcpf-badge gcpf-badge--p3">🟢 FYI</span>
+                <span class="msg-time">10:25 AM</span>
+              </div>
+              <div class="msg-text">Weekly KPI summary: GMV +4.2% WoW, cancellation rate down to 2.1%. Full report attached.</div>
+            </div>
+          </div>
+
+          <!-- P4 message — hidden by filter in alternate state -->
+          <div class="msg-row">
+            <div class="msg-avatar" style="background:#5f6368;">FH</div>
+            <div class="msg-body">
+              <div class="msg-header">
+                <span class="msg-sender">Fajar Hidayat</span>
+                <span class="gcpf-badge gcpf-badge--p4">⚪ Noise</span>
+                <span class="msg-time">10:31 AM</span>
+              </div>
+              <div class="msg-text">Anyone wants to grab lunch at warteg bawah? 😄</div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- Filtered state label -->
+    <div style="margin-top:12px; font-size:12px; color:var(--gray); text-align:right;">
+      ↑ When ⚪ Noise filter is OFF — last message gets <code style="font-family:monospace;">display:none !important</code> via <code style="font-family:monospace;">.gcpf-hidden</code>
+    </div>
+  </div>
+
+
+  <!-- ═══════════════════════════════════════════════════════
+       5. OVERRIDE MENU
+  ════════════════════════════════════════════════════════ -->
+  <div class="section">
+    <div class="section-title">5 · Manual Override Menu</div>
+    <div class="row" style="gap:40px;">
+
+      <!-- Hover state -->
+      <div class="col">
+        <div class="label">Hover State on Badge</div>
+        <div class="frame">
+          <span style="font-size:13px; font-weight:600;">Siti Rahma</span>
+          <span class="gcpf-badge gcpf-badge--p2" style="box-shadow:0 1px 4px rgba(0,0,0,0.18);">
+            🟡 Action ✏️
+          </span>
+          <span style="font-size:11px; color:var(--gray); margin-left:6px;">10:19 AM</span>
+          <p style="font-size:12px; color:var(--gray); margin-top:10px;">Hover badge → ✏️ pencil appears. Click → shows override menu.</p>
+        </div>
+      </div>
+
+      <!-- Override menu -->
+      <div class="col">
+        <div class="label">Override Dropdown</div>
+        <div class="override-menu">
+          <div class="override-menu-title">Change Priority</div>
+          <div class="override-item">
+            <div class="override-dot p1"></div>
+            🔴 Urgent
+          </div>
+          <div class="override-item active">
+            <div class="override-dot p2"></div>
+            🟡 Action Needed <span style="margin-left:auto; font-size:11px; color:var(--blue);">current</span>
+          </div>
+          <div class="override-item">
+            <div class="override-dot p3"></div>
+            🟢 FYI
+          </div>
+          <div class="override-item">
+            <div class="override-dot p4"></div>
+            ⚪ Noise
+          </div>
+        </div>
+      </div>
+
+      <!-- After override -->
+      <div class="col">
+        <div class="label">After Override (P2 → P1)</div>
+        <div class="frame" style="border-left:3px solid var(--red); padding-left:13px; border-radius:0 10px 10px 0; background:rgba(217,48,37,0.04);">
+          <span style="font-size:13px; font-weight:600;">Siti Rahma</span>
+          <span class="gcpf-badge gcpf-badge--p1">🔴 Urgent ✓</span>
+          <span style="font-size:11px; color:var(--gray); margin-left:6px;">10:19 AM</span>
+          <p style="font-size:13px; margin-top:4px;">Can you check yesterday's GMV drop in Bandung?</p>
+          <p style="font-size:11px; color:var(--gray); margin-top:8px;">Override stored in <code style="font-family:monospace;">chrome.storage.local → gcpf_overrides</code>. Re-applied on reload.</p>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+
+  <!-- ═══════════════════════════════════════════════════════
+       6. SYSTEM STATES
+  ════════════════════════════════════════════════════════ -->
+  <div class="section">
+    <div class="section-title">6 · System States</div>
+    <div class="row" style="flex-wrap:wrap; gap:16px;">
+
+      <div class="state-card ok">
+        <div class="state-icon">✅</div>
+        <div class="state-title">All Good</div>
+        <div class="state-desc">API key set, classifying normally. Badges appearing within 2s.</div>
+      </div>
+
+      <div class="state-card">
+        <div class="state-icon">⏳</div>
+        <div class="state-title">Classifying</div>
+        <div class="state-desc">Batch sent to DeepSeek API. Loading badge shown. Max wait 5s before timeout.</div>
+      </div>
+
+      <div class="state-card warn">
+        <div class="state-icon">🔑</div>
+        <div class="state-title">No API Key</div>
+        <div class="state-desc">Extension shows ⚪ badge on all messages. Popup prompts user to enter key.</div>
+      </div>
+
+      <div class="state-card error">
+        <div class="state-icon">🔴</div>
+        <div class="state-title">API Error (5xx)</div>
+        <div class="state-desc">Retry once after 3s. On second fail, show ⚪ neutral badge. Never crash GChat.</div>
+      </div>
+
+      <div class="state-card error">
+        <div class="state-icon">🚫</div>
+        <div class="state-title">Invalid Key (401)</div>
+        <div class="state-desc">Show warning in popup. Prompt re-entry. No retry loop to avoid lockout.</div>
+      </div>
+
+      <div class="state-card warn">
+        <div class="state-icon">⏸️</div>
+        <div class="state-title">Extension Off</div>
+        <div class="state-desc">Toggle in popup header. No new badges injected. Existing badges remain visible.</div>
+      </div>
+
+    </div>
+  </div>
+
+
+  <!-- ═══════════════════════════════════════════════════════
+       7. FILTER — BEFORE & AFTER
+  ════════════════════════════════════════════════════════ -->
+  <div class="section">
+    <div class="section-title">7 · Filter Behaviour</div>
+    <div class="row" style="gap:32px;">
+
+      <!-- Before: all visible -->
+      <div class="col" style="flex:1; min-width:300px;">
+        <div class="label">Before — All Priorities Shown</div>
+        <div class="gchat-shell">
+          <div style="padding:8px 16px; font-size:12px; font-weight:600; color:var(--gray); border-bottom:1px solid var(--border);">Filter: 🔴🟡🟢⚪ all ON</div>
+          <div style="padding:12px 16px; display:flex; flex-direction:column; gap:4px;">
+            <div class="msg-row highlight--p1" style="border-radius:0 6px 6px 0;">
+              <div class="msg-avatar" style="background:#d93025; width:24px;height:24px;font-size:10px; margin-top:0;">RP</div>
+              <div class="msg-body"><div class="msg-header"><span class="msg-sender" style="font-size:12px;">Reza</span><span class="gcpf-badge gcpf-badge--p1">🔴 Urgent</span></div><div class="msg-text" style="font-size:12px;">Dashboard down!</div></div>
+            </div>
+            <div class="msg-row">
+              <div class="msg-avatar" style="background:#e37400; width:24px;height:24px;font-size:10px; margin-top:0;">SR</div>
+              <div class="msg-body"><div class="msg-header"><span class="msg-sender" style="font-size:12px;">Siti</span><span class="gcpf-badge gcpf-badge--p2">🟡 Action</span></div><div class="msg-text" style="font-size:12px;">Check GMV drop?</div></div>
+            </div>
+            <div class="msg-row">
+              <div class="msg-avatar" style="background:#1e8e3e; width:24px;height:24px;font-size:10px; margin-top:0;">BS</div>
+              <div class="msg-body"><div class="msg-header"><span class="msg-sender" style="font-size:12px;">Budi</span><span class="gcpf-badge gcpf-badge--p3">🟢 FYI</span></div><div class="msg-text" style="font-size:12px;">Weekly KPI deck ready</div></div>
+            </div>
+            <div class="msg-row">
+              <div class="msg-avatar" style="background:#5f6368; width:24px;height:24px;font-size:10px; margin-top:0;">FH</div>
+              <div class="msg-body"><div class="msg-header"><span class="msg-sender" style="font-size:12px;">Fajar</span><span class="gcpf-badge gcpf-badge--p4">⚪ Noise</span></div><div class="msg-text" style="font-size:12px;">Lunch anyone? 😄</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- After: P1+P2 only -->
+      <div class="col" style="flex:1; min-width:300px;">
+        <div class="label">After — Only 🔴 and 🟡 Shown</div>
+        <div class="gchat-shell">
+          <div style="padding:8px 16px; font-size:12px; font-weight:600; color:var(--gray); border-bottom:1px solid var(--border);">Filter: 🔴🟡 ON · 🟢⚪ OFF</div>
+          <div style="padding:12px 16px; display:flex; flex-direction:column; gap:4px;">
+            <div class="msg-row highlight--p1" style="border-radius:0 6px 6px 0;">
+              <div class="msg-avatar" style="background:#d93025; width:24px;height:24px;font-size:10px; margin-top:0;">RP</div>
+              <div class="msg-body"><div class="msg-header"><span class="msg-sender" style="font-size:12px;">Reza</span><span class="gcpf-badge gcpf-badge--p1">🔴 Urgent</span></div><div class="msg-text" style="font-size:12px;">Dashboard down!</div></div>
+            </div>
+            <div class="msg-row">
+              <div class="msg-avatar" style="background:#e37400; width:24px;height:24px;font-size:10px; margin-top:0;">SR</div>
+              <div class="msg-body"><div class="msg-header"><span class="msg-sender" style="font-size:12px;">Siti</span><span class="gcpf-badge gcpf-badge--p2">🟡 Action</span></div><div class="msg-text" style="font-size:12px;">Check GMV drop?</div></div>
+            </div>
+            <!-- hidden rows shown as placeholder -->
+            <div style="padding:8px 10px; font-size:11px; color:var(--gray); background:var(--bg); border-radius:6px; border:1px dashed var(--border); text-align:center;">
+              2 messages hidden (🟢 FYI + ⚪ Noise) — <code style="font-family:monospace;">.gcpf-hidden</code>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+
+  <!-- ═══════════════════════════════════════════════════════
+       8. IMPLEMENTATION NOTES
+  ════════════════════════════════════════════════════════ -->
+  <div class="section">
+    <div class="section-title">8 · Implementation Notes for Coding</div>
+    <div style="display:flex; flex-direction:column; gap:10px;">
+      <div class="annotation">
+        <div><strong>Badge injection point:</strong> Append <code style="font-family:monospace;">.gcpf-badge</code> as a sibling after the sender name element. Never prepend or replace. Use <code style="font-family:monospace;">el.insertAdjacentElement('afterend', badge)</code>.</div>
+      </div>
+      <div class="annotation">
+        <div><strong>P1 highlight:</strong> Add <code style="font-family:monospace;">.gcpf-highlight--p1</code> to the message row container (the element with <code style="font-family:monospace;">[data-message-id]</code>), not the text node. Use <code style="font-family:monospace;">!important</code> to override GChat styles.</div>
+      </div>
+      <div class="annotation">
+        <div><strong>Filter hiding:</strong> Add/remove <code style="font-family:monospace;">.gcpf-hidden</code> on the outermost message row element. Do not use <code style="font-family:monospace;">visibility:hidden</code> (leaves a gap). <code style="font-family:monospace;">display:none !important</code> is correct.</div>
+      </div>
+      <div class="annotation">
+        <div><strong>Popup width:</strong> Fixed 280px. Do not allow horizontal scroll. All content must fit within this width.</div>
+      </div>
+      <div class="annotation">
+        <div><strong>Override menu positioning:</strong> Use <code style="font-family:monospace;">position:absolute</code> anchored to the badge's bounding rect. Z-index 9999. Dismiss on outside click via <code style="font-family:monospace;">document.addEventListener('click')</code> listener.</div>
+      </div>
+      <div class="annotation">
+        <div><strong>Loading state timing:</strong> Show <code style="font-family:monospace;">⏳ …</code> badge immediately when message is detected. Replace with result badge when API responds (or ⚪ on error). Never leave a message without a badge after classification completes.</div>
+      </div>
+    </div>
+  </div>
+
+
+</div>
+
+<footer style="text-align:center; color:var(--gray); font-size:12px; padding:24px; border-top:1px solid var(--border); background:white;">
+  GChat Priority Filter · UI Design Reference · v1.0 · May 2026 — Irwan Gunawan
+</footer>
+
+</body>
+</html>
