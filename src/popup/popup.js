@@ -1,28 +1,27 @@
-// popup.js — filter UI, settings, stats
+// popup.js — filter UI, stats, user profile, enable/disable
 
 const PRIORITIES = ['P1_URGENT', 'P2_ACTION', 'P3_FYI', 'P4_NOISE'];
 
 init();
 
 async function init() {
-  await Promise.all([loadApiKey(), loadFilter(), loadEnabled(), loadUserContext()]);
+  await Promise.all([loadFilter(), loadEnabled(), loadUserContext(), loadApiStatus()]);
   loadStats();
   bindListeners();
 }
 
-// ─── API KEY ──────────────────────────────────────────────────────────────────
-
-async function loadApiKey() {
-  const { gcpf_api_key } = await chrome.storage.local.get('gcpf_api_key');
-  if (gcpf_api_key) document.getElementById('api-key').value = gcpf_api_key;
+async function loadApiStatus() {
+  const { gcpf_api_status } = await chrome.storage.session.get('gcpf_api_status');
+  const banner = document.getElementById('api-warning');
+  const text   = document.getElementById('api-warning-text');
+  if (gcpf_api_status === 'no_key') {
+    text.textContent = 'API key missing — add it to service-worker.js';
+    banner.style.display = '';
+  } else if (gcpf_api_status === 'invalid_key') {
+    text.textContent = 'Invalid API key (401) — check service-worker.js';
+    banner.style.display = '';
+  }
 }
-
-document.getElementById('save-key').addEventListener('click', async () => {
-  const key = document.getElementById('api-key').value.trim();
-  if (!key) return;
-  await chrome.storage.local.set({ gcpf_api_key: key });
-  showStatus('✓ Saved');
-});
 
 // ─── USER PROFILE ─────────────────────────────────────────────────────────────
 
@@ -53,34 +52,30 @@ document.getElementById('save-profile').addEventListener('click', async () => {
 
 async function loadEnabled() {
   const { gcpf_enabled } = await chrome.storage.local.get('gcpf_enabled');
-  setToggleUI(gcpf_enabled !== false); // default true
+  setToggleUI(gcpf_enabled !== false);
 }
 
 function setToggleUI(enabled) {
   document.getElementById('toggle-enabled').classList.toggle('on', enabled);
-  // Dim filter section when disabled so user knows it's paused
   document.querySelectorAll('.section').forEach(s => {
-    s.style.opacity        = enabled ? '' : '0.5';
-    s.style.pointerEvents  = enabled ? '' : 'none';
+    s.style.opacity       = enabled ? '' : '0.5';
+    s.style.pointerEvents = enabled ? '' : 'none';
   });
 }
 
 // ─── FILTER ───────────────────────────────────────────────────────────────────
 
 async function loadFilter() {
-  const { gcpf_filter } = await chrome.storage.session.get('gcpf_filter');
-  const active = gcpf_filter || PRIORITIES;
-  document.querySelectorAll('input[type="checkbox"]').forEach(cb => {
-    cb.checked = active.includes(cb.value);
-  });
+  const { gcpf_filter_focus } = await chrome.storage.session.get('gcpf_filter_focus');
+  const active = gcpf_filter_focus || 'ALL';
+  const radio = document.querySelector(`input[name="filter"][value="${active}"]`);
+  if (radio) radio.checked = true;
 }
 
 async function sendFilter() {
-  const visible = [...document.querySelectorAll('input[type="checkbox"]:checked')]
-    .map(cb => cb.value);
-  await chrome.storage.session.set({ gcpf_filter: visible });
-  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  if (tab?.id) chrome.tabs.sendMessage(tab.id, { type: 'SET_FILTER', visible });
+  const selected = document.querySelector('input[name="filter"]:checked')?.value || 'ALL';
+  await chrome.storage.session.set({ gcpf_filter_focus: selected });
+  // Filter is a popup-level focus indicator — does not hide GChat messages
 }
 
 // ─── STATS ────────────────────────────────────────────────────────────────────
@@ -101,29 +96,16 @@ async function loadStats() {
 // ─── LISTENERS ────────────────────────────────────────────────────────────────
 
 function bindListeners() {
-  document.querySelectorAll('input[type="checkbox"]').forEach(cb => {
-    cb.addEventListener('change', sendFilter);
+  document.querySelectorAll('input[name="filter"]').forEach(r => {
+    r.addEventListener('change', sendFilter);
   });
 
   document.getElementById('toggle-enabled').addEventListener('click', async () => {
     const { gcpf_enabled } = await chrome.storage.local.get('gcpf_enabled');
-    const next = gcpf_enabled === false; // flip
+    const next = gcpf_enabled === false;
     await chrome.storage.local.set({ gcpf_enabled: next });
     setToggleUI(next);
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     if (tab?.id) chrome.tabs.sendMessage(tab.id, { type: 'SET_ENABLED', enabled: next });
   });
-
-  chrome.runtime.onMessage.addListener((msg) => {
-    if (msg.type === 'API_KEY_INVALID') showStatus('⚠ Invalid API key', true);
-  });
-}
-
-// ─── UTILS ────────────────────────────────────────────────────────────────────
-
-function showStatus(msg, isError = false) {
-  const el = document.getElementById('save-status');
-  el.textContent  = msg;
-  el.style.color  = isError ? '#d93025' : '#1e8e3e';
-  setTimeout(() => { el.textContent = ''; }, 2000);
 }

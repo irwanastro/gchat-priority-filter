@@ -80,7 +80,7 @@ export function parseResponse(responseText, expectedCount) {
   const lines = responseText.trim().split('\n').map(l => l.trim());
   const results = [];
   for (let i = 0; i < expectedCount; i++) {
-    const code = lines[i];
+    const code = (lines[i] || '').replace(/^\d+\.\s*/, '').trim();
     results.push(VALID_CODES.includes(code) ? code : 'P3_FYI');
   }
   return results;

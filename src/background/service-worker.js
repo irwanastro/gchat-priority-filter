@@ -1,10 +1,13 @@
 // service-worker.js — DeepSeek API calls, caching, retry logic
 // Model: deepseek-chat (DeepSeek-V3, ~$0.07/M tokens)
 
-import { getApiKey, getUserContext } from '../utils/storage.js';
+import { getUserContext } from '../utils/storage.js';
 import { buildSystemPrompt, buildPrompt, parseResponse } from '../utils/classifier.js';
 
 const API_URL = 'https://api.deepseek.com/v1/chat/completions';
+
+// TODO: Paste your DeepSeek API key here for single-key deployment
+const DEFAULT_API_KEY = '';
 
 // Session-scoped cache: messageId → priority
 const resultCache = new Map();
@@ -29,8 +32,12 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
 // ─── CLASSIFICATION ───────────────────────────────────────────────────────────
 
 async function classifyBatch(messages) {
-  const [apiKey, userCtx] = await Promise.all([getApiKey(), getUserContext()]);
-  if (!apiKey) throw new Error('No API key configured');
+  const userCtx = await getUserContext();
+  const apiKey  = DEFAULT_API_KEY;
+  if (!apiKey) {
+    chrome.storage.session.set({ gcpf_api_status: 'no_key' }).catch(() => {});
+    throw new Error('No API key configured');
+  }
 
   // Serve cached results immediately, only call API for uncached
   const cached   = messages.filter(m => resultCache.has(m.messageId));
@@ -61,7 +68,7 @@ async function classifyBatch(messages) {
   });
 
   if (res.status === 401) {
-    chrome.runtime.sendMessage({ type: 'API_KEY_INVALID' }).catch(() => {});
+    chrome.storage.session.set({ gcpf_api_status: 'invalid_key' }).catch(() => {});
     throw new Error('Invalid API key (401)');
   }
 
@@ -84,8 +91,8 @@ async function fetchWithRetry(url, options, retries = 1) {
   try {
     const res = await fetchWithTimeout(url, options, 5000);
 
-    // 429 rate-limit: back off and retry once
-    if (res.status === 429 && retries > 0) {
+    // 429 rate-limit or 5xx server error: back off and retry once
+    if ((res.status === 429 || res.status >= 500) && retries > 0) {
       await sleep(3000);
       return fetchWithRetry(url, options, retries - 1);
     }

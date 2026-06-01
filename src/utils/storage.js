@@ -1,15 +1,6 @@
 // storage.js — typed wrappers around chrome.storage
 // See SPECS.md section 5 for full schema
 
-export async function getApiKey() {
-  const { gcpf_api_key } = await chrome.storage.local.get('gcpf_api_key');
-  return gcpf_api_key || null;
-}
-
-export async function setApiKey(key) {
-  await chrome.storage.local.set({ gcpf_api_key: key });
-}
-
 export async function isEnabled() {
   const { gcpf_enabled } = await chrome.storage.local.get('gcpf_enabled');
   return gcpf_enabled !== false; // default true

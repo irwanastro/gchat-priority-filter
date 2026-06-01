@@ -3,792 +3,986 @@
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>GChat Priority Filter — Astro Personal AI Challenge Submission</title>
+  <title>GChat Priority Filter — Live Demo</title>
   <style>
-    :root {
-      --blue:        #1a73e8;
-      --blue-dark:   #1557b0;
-      --blue-light:  #e8f0fe;
-      --red:         #d93025;
-      --red-light:   #fce8e6;
-      --yellow:      #b06000;
-      --yellow-light:#fef7e0;
-      --green:       #1e8e3e;
-      --green-light: #e6f4ea;
-      --gray:        #5f6368;
-      --gray-light:  #f1f3f4;
-      --border:      #dadce0;
-      --bg:          #f8f9fa;
-      --white:       #ffffff;
-      --text:        #202124;
-      --ink-dark:    #1e1e2e;
+    :root{--blue:#1a73e8;--blue-dark:#1557b0;--blue-light:#e8f0fe;--red:#d93025;--red-light:#fce8e6;--yellow:#b06000;--yellow-light:#fef7e0;--green:#1e8e3e;--green-light:#e6f4ea;--gray:#5f6368;--gray-light:#f1f3f4;--border:#dadce0;--bg:#f8f9fa;--white:#ffffff;--text:#202124}
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    html,body{height:100%}
+    body{font-family:'Google Sans','Segoe UI',sans-serif;background:var(--bg);color:var(--text);font-size:14px;display:flex;flex-direction:column}
+    .topbar{background:var(--white);border-bottom:1px solid var(--border);padding:10px 20px;display:flex;align-items:center;gap:12px;flex-shrink:0;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+    .topbar-logo{width:30px;height:30px;background:var(--blue);border-radius:7px;display:flex;align-items:center;justify-content:center;color:white;font-weight:700;font-size:13px;flex-shrink:0}
+    .topbar-title{font-size:15px;font-weight:600}.topbar-sub{font-size:12px;color:var(--gray)}
+    .topbar-right{margin-left:auto;display:flex;align-items:center;gap:10px}
+    .api-status{font-size:11px;font-weight:600;padding:4px 10px;border-radius:20px}
+    .api-status.ok{background:var(--green-light);color:var(--green)}.api-status.err{background:var(--red-light);color:var(--red)}.api-status.no{background:var(--gray-light);color:var(--gray)}
+    .topbar-search{flex:1;max-width:400px;margin:0 16px;display:flex;align-items:center;gap:8px;background:var(--bg);border:1px solid var(--border);border-radius:24px;padding:6px 14px;cursor:text;}
+    .topbar-search input{border:none;outline:none;background:transparent;font-size:13px;color:var(--text);width:100%;cursor:text;}
+    .topbar-search input::placeholder{color:#9aa0a6;}
+    .topbar-search:hover{border-color:#bdc1c6;background:var(--white);}
+    .btn-settings{background:none;border:1px solid var(--border);border-radius:7px;padding:6px 12px;font-size:13px;cursor:pointer;color:var(--gray)}
+    .btn-settings:hover{background:var(--bg);color:var(--text)}
+    .no-key-banner{background:#fff8e1;border-bottom:1px solid #ffe082;padding:8px 20px;font-size:13px;color:#5a3e00;display:flex;align-items:center;gap:8px;flex-shrink:0}
+    .no-key-banner button{margin-left:auto;padding:4px 12px;background:var(--blue);color:white;border:none;border-radius:5px;cursor:pointer;font-size:12px;font-weight:600}
+    .app-body{display:flex;flex:1;overflow:hidden}
+    .sidebar{width:240px;border-right:1px solid var(--border);background:var(--white);display:flex;flex-direction:column;flex-shrink:0}
+    .sidebar-section{padding:12px 14px;border-bottom:1px solid var(--border)}
+    .sidebar-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--gray);margin-bottom:10px}
+    .stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+    .stat-card{padding:8px 10px;border-radius:8px;cursor:pointer;border:2px solid transparent;display:flex;align-items:center;justify-content:space-between;transition:border-color .15s}
+    .stat-card.p1{background:var(--red-light);color:var(--red)}.stat-card.p2{background:var(--yellow-light);color:var(--yellow)}.stat-card.p3{background:var(--green-light);color:var(--green)}.stat-card.p4{background:var(--gray-light);color:var(--gray)}
+    .stat-card:hover{border-color:currentColor}.stat-emoji{font-size:14px}.stat-count{font-size:18px;font-weight:700}.stat-lbl{font-size:10px;font-weight:600;margin-top:1px}
+    .pf-chip{display:flex;align-items:center;gap:7px;padding:6px 10px;border-radius:7px;cursor:pointer;font-size:12px;font-weight:500;color:var(--gray);background:var(--bg);border:1px solid transparent;transition:all .15s;user-select:none;}
+    .pf-chip:hover{background:#f1f3f4;}
+    .pf-chip.on{color:var(--text);background:var(--white);border-color:var(--border);}
+    .pf-chip.on.p1{background:var(--red-light);border-color:#f5c6c3;color:var(--red);}
+    .pf-chip.on.p2{background:var(--yellow-light);border-color:#fde08d;color:var(--yellow);}
+    .pf-chip.on.p3{background:var(--green-light);border-color:#b7dfc0;color:var(--green);}
+    .pf-chip.on.p4{background:var(--gray-light);border-color:#d0d3d7;color:var(--gray);}
+    .pf-chip.off{opacity:.45;}
+    .pf-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+    .pf-count{margin-left:auto;font-size:11px;font-weight:700;}
+    .pf-sel-btn{background:none;border:1px solid var(--border);border-radius:5px;padding:2px 7px;font-size:10px;font-weight:600;color:var(--gray);cursor:pointer;}
+    .pf-sel-btn:hover{background:var(--blue-light);border-color:var(--blue);color:var(--blue);}
+    /* Unread separator */
+    .unread-sep{display:flex;align-items:center;gap:12px;padding:10px 0;color:var(--blue);font-size:11px;font-weight:600;letter-spacing:.3px;user-select:none;pointer-events:none;}
+    .unread-sep::before,.unread-sep::after{
+      content:'';flex:1;
+      border-top:2px wavy var(--blue);
+      opacity:.65;
     }
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    html { scroll-behavior: smooth; }
-    body {
-      font-family: 'Google Sans', 'Segoe UI', sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      font-size: 15px;
-      line-height: 1.6;
+    @supports not (border-top:2px wavy blue){
+      .unread-sep::before,.unread-sep::after{border-top:1.5px dashed var(--blue);}
     }
-
-    /* ── NAV ─────────────────────────────────────────── */
-    nav {
-      background: rgba(255,255,255,0.95);
-      backdrop-filter: blur(8px);
-      border-bottom: 1px solid var(--border);
-      padding: 12px 48px;
-      display: flex; align-items: center; gap: 12px;
-      position: sticky; top: 0; z-index: 100;
-    }
-    .nav-logo {
-      width: 30px; height: 30px; background: var(--blue);
-      border-radius: 7px; display: flex; align-items: center;
-      justify-content: center; color: white; font-weight: 700; font-size: 13px;
-    }
-    nav strong { font-size: 14px; }
-    .nav-links { margin-left: auto; display: flex; gap: 24px; }
-    .nav-links a { font-size: 13px; color: var(--gray); text-decoration: none; }
-    .nav-links a:hover { color: var(--blue); }
-
-    /* ── HERO ─────────────────────────────────────────── */
-    .hero {
-      background: linear-gradient(135deg, #0f1b35 0%, #1a2e5a 50%, #1a73e8 100%);
-      color: white; padding: 80px 48px 72px; text-align: center;
-    }
-    .hero-chip {
-      display: inline-block; background: rgba(255,255,255,0.15);
-      border: 1px solid rgba(255,255,255,0.3);
-      padding: 4px 14px; border-radius: 20px; font-size: 12px;
-      letter-spacing: 0.5px; margin-bottom: 20px;
-    }
-    .hero h1 { font-size: 42px; font-weight: 700; line-height: 1.15; margin-bottom: 16px; }
-    .hero h1 span { color: #7dd3fc; }
-    .hero p { font-size: 18px; opacity: 0.85; max-width: 600px; margin: 0 auto 36px; }
-    .hero-stats {
-      display: inline-flex; gap: 0;
-      background: rgba(255,255,255,0.1);
-      border: 1px solid rgba(255,255,255,0.2);
-      border-radius: 12px; overflow: hidden;
-    }
-    .hero-stat {
-      padding: 16px 28px; text-align: center;
-      border-right: 1px solid rgba(255,255,255,0.15);
-    }
-    .hero-stat:last-child { border-right: none; }
-    .hero-stat .num { font-size: 24px; font-weight: 700; color: #7dd3fc; display: block; }
-    .hero-stat .lbl { font-size: 12px; opacity: 0.75; }
-
-    /* ── LAYOUT ────────────────────────────────────────── */
-    .container { max-width: 960px; margin: 0 auto; padding: 0 32px; }
-    .section { padding: 64px 0; }
-    .section + .section { border-top: 1px solid var(--border); }
-    .section-label {
-      font-size: 11px; font-weight: 700; text-transform: uppercase;
-      letter-spacing: 1px; color: var(--blue); margin-bottom: 8px;
-    }
-    .section-title { font-size: 28px; font-weight: 700; margin-bottom: 12px; }
-    .section-sub { font-size: 16px; color: var(--gray); max-width: 640px; }
-
-    .card {
-      background: var(--white); border: 1px solid var(--border);
-      border-radius: 12px; padding: 24px;
-    }
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
-    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
-
-    /* ── PROBLEM ───────────────────────────────────────── */
-    .pain-box {
-      background: #fff5f5; border: 1px solid #fca5a5;
-      border-left: 4px solid var(--red);
-      border-radius: 0 12px 12px 0;
-      padding: 20px 24px; margin-bottom: 16px;
-    }
-    .pain-box h3 { color: var(--red); font-size: 15px; margin-bottom: 6px; }
-    .pain-box p  { color: #7f1d1d; font-size: 14px; }
-
-    /* ── PRIORITY PILLS ────────────────────────────────── */
-    .pill {
-      display: inline-flex; align-items: center; gap: 5px;
-      padding: 4px 12px; border-radius: 20px;
-      font-size: 13px; font-weight: 600;
-    }
-    .pill.p1 { background: var(--red-light);    color: var(--red);    }
-    .pill.p2 { background: var(--yellow-light); color: var(--yellow); }
-    .pill.p3 { background: var(--green-light);  color: var(--green);  }
-    .pill.p4 { background: var(--gray-light);   color: var(--gray);   }
-
-    .priority-table { width: 100%; border-collapse: collapse; }
-    .priority-table th {
-      background: var(--bg); text-align: left;
-      padding: 10px 16px; font-size: 12px; color: var(--gray);
-      text-transform: uppercase; letter-spacing: 0.5px;
-    }
-    .priority-table td { padding: 13px 16px; border-top: 1px solid var(--border); font-size: 14px; vertical-align: top; }
-    .priority-table tr:hover td { background: #fafbfc; }
-
-    /* ── GCHAT DEMO ────────────────────────────────────── */
-    .gchat-demo {
-      background: white; border: 1px solid var(--border);
-      border-radius: 14px; overflow: hidden;
-      box-shadow: 0 4px 24px rgba(0,0,0,0.1);
-    }
-    .gchat-bar {
-      background: white; border-bottom: 1px solid var(--border);
-      padding: 10px 18px; display: flex; align-items: center; gap: 10px;
-    }
-    .gchat-bar .space { font-weight: 600; font-size: 14px; }
-    .gchat-bar .meta  { font-size: 12px; color: var(--gray); }
-    .gchat-msgs { padding: 14px 18px; display: flex; flex-direction: column; gap: 2px; }
-    .msg {
-      display: flex; gap: 10px; padding: 7px 10px;
-      border-radius: 8px;
-    }
-    .msg:hover { background: var(--bg); }
-    .msg.hl-p1 {
-      border-left: 3px solid var(--red); padding-left: 7px;
-      background: rgba(217,48,37,0.04); border-radius: 0 8px 8px 0;
-    }
-    .avatar {
-      width: 30px; height: 30px; border-radius: 50%;
-      font-size: 11px; font-weight: 700; color: white;
-      display: flex; align-items: center; justify-content: center;
-      flex-shrink: 0; margin-top: 2px;
-    }
-    .msg-body { flex: 1; }
-    .msg-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px; }
-    .sender { font-size: 13px; font-weight: 600; }
-    .ts     { font-size: 11px; color: var(--gray); }
-    .msg-text { font-size: 13px; margin-top: 2px; }
-    .badge {
-      display: inline-flex; align-items: center;
-      padding: 2px 8px; border-radius: 12px;
-      font-size: 11px; font-weight: 600;
-      margin-left: 4px; vertical-align: middle;
-    }
-    .badge.p1 { background: var(--red-light);    color: var(--red);    }
-    .badge.p2 { background: var(--yellow-light); color: var(--yellow); }
-    .badge.p3 { background: var(--green-light);  color: var(--green);  }
-    .badge.p4 { background: var(--gray-light);   color: var(--gray);   }
-
-    /* ── POPUP DEMO ────────────────────────────────────── */
-    .popup-demo {
-      width: 280px; background: white;
-      border: 1px solid var(--border); border-radius: 12px;
-      overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.12);
-    }
-    .popup-head {
-      display: flex; align-items: center; gap: 8px;
-      padding: 11px 14px; border-bottom: 1px solid var(--border);
-    }
-    .popup-logo {
-      width: 24px; height: 24px; background: var(--blue);
-      border-radius: 5px; display: flex; align-items: center;
-      justify-content: center; color: white; font-weight: 700; font-size: 11px;
-    }
-    .popup-head span { font-size: 12px; font-weight: 600; }
-    .ptoggle {
-      margin-left: auto; width: 30px; height: 17px;
-      background: var(--blue); border-radius: 9px; position: relative;
-    }
-    .ptoggle::after {
-      content: ''; position: absolute; right: 2px; top: 2px;
-      width: 13px; height: 13px; background: white; border-radius: 50%;
-    }
-    .popup-counts {
-      display: grid; grid-template-columns: repeat(4,1fr);
-      border-bottom: 1px solid var(--border);
-    }
-    .pcount {
-      padding: 8px 4px; text-align: center;
-      font-size: 11px; font-weight: 600;
-      border-right: 1px solid var(--border);
-    }
-    .pcount:last-child { border-right: none; }
-    .pcount .n { font-size: 16px; font-weight: 700; display: block; }
-    .pcount.p1 .n { color: var(--red);    }
-    .pcount.p2 .n { color: var(--yellow); }
-    .pcount.p3 .n { color: var(--green);  }
-    .pcount.p4 .n { color: var(--gray);   }
-    .popup-sec { padding: 10px 14px; border-bottom: 1px solid var(--border); }
-    .popup-sec:last-child { border-bottom: none; }
-    .popup-sec-title {
-      font-size: 10px; font-weight: 700; text-transform: uppercase;
-      letter-spacing: 0.6px; color: var(--gray); margin-bottom: 8px;
-    }
-    .frow { display: flex; align-items: center; justify-content: space-between; padding: 3px 0; font-size: 12px; }
-    .frow label { display: flex; align-items: center; gap: 6px; }
-    .fcount { font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 8px; }
-    .fcount.p1 { background: var(--red-light);    color: var(--red);    }
-    .fcount.p2 { background: var(--yellow-light); color: var(--yellow); }
-    .fcount.p3 { background: var(--green-light);  color: var(--green);  }
-    .fcount.p4 { background: var(--gray-light);   color: var(--gray);   }
-
-    /* ── PROMPT BLOCK ──────────────────────────────────── */
-    .prompt-card {
-      background: #1e1e2e; border-radius: 12px;
-      overflow: hidden; font-family: 'Fira Code', 'Courier New', monospace;
-      font-size: 13px; line-height: 1.7;
-    }
-    .prompt-header {
-      background: #2a2a3e; padding: 10px 18px;
-      display: flex; align-items: center; gap: 8px;
-    }
-    .prompt-header .dot { width: 10px; height: 10px; border-radius: 50%; }
-    .prompt-header span { color: #7dd3fc; font-size: 12px; margin-left: 4px; }
-    .prompt-body { padding: 18px 22px; color: #cdd6f4; }
-    .c-comment { color: #6c7086; }
-    .c-key     { color: #cba6f7; }
-    .c-str     { color: #a6e3a1; }
-    .c-num     { color: #fab387; }
-    .c-em      { color: #89dceb; }
-
-    /* ── FLOW ──────────────────────────────────────────── */
-    .flow {
-      display: flex; align-items: stretch; gap: 0; flex-wrap: wrap;
-      margin-top: 24px;
-    }
-    .flow-step {
-      background: white; border: 1px solid var(--border);
-      border-radius: 10px; padding: 16px 14px; flex: 1; min-width: 110px;
-      text-align: center;
-    }
-    .flow-arrow { display: flex; align-items: center; padding: 0 6px; color: var(--gray); }
-    .flow-icon  { font-size: 22px; margin-bottom: 6px; }
-    .flow-lbl   { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--gray); margin-bottom: 3px; }
-    .flow-desc  { font-size: 12px; color: var(--text); }
-
-    /* ── PRIVACY ───────────────────────────────────────── */
-    .privacy-item {
-      display: flex; gap: 12px; align-items: flex-start;
-      padding: 14px 0; border-bottom: 1px solid var(--border);
-    }
-    .privacy-item:last-child { border-bottom: none; }
-    .privacy-icon { font-size: 20px; flex-shrink: 0; margin-top: 2px; }
-    .privacy-item strong { font-size: 14px; display: block; margin-bottom: 2px; }
-    .privacy-item p { font-size: 13px; color: var(--gray); }
-
-    /* ── INSTALL ───────────────────────────────────────── */
-    .install-step {
-      display: flex; gap: 16px; align-items: flex-start;
-      padding: 16px 0; border-bottom: 1px solid var(--border);
-    }
-    .install-step:last-child { border-bottom: none; }
-    .step-num {
-      width: 32px; height: 32px; background: var(--blue);
-      border-radius: 50%; color: white; font-weight: 700; font-size: 14px;
-      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
-    }
-    .install-step strong { font-size: 14px; display: block; margin-bottom: 3px; }
-    .install-step p { font-size: 13px; color: var(--gray); }
-    code {
-      background: var(--bg); border: 1px solid var(--border);
-      padding: 1px 6px; border-radius: 4px; font-family: monospace; font-size: 12px;
-    }
-
-    /* ── KPI ───────────────────────────────────────────── */
-    .kpi { text-align: center; padding: 24px 16px; }
-    .kpi .num { font-size: 32px; font-weight: 700; color: var(--blue); }
-    .kpi .lbl { font-size: 13px; color: var(--gray); margin-top: 4px; }
-
-    /* ── FOOTER ────────────────────────────────────────── */
-    footer {
-      background: var(--ink-dark); color: rgba(255,255,255,0.6);
-      padding: 40px 48px; text-align: center; font-size: 13px;
-    }
-    footer strong { color: white; }
-    .submit-cta {
-      display: inline-block; margin-top: 20px;
-      background: var(--blue); color: white;
-      padding: 12px 28px; border-radius: 8px;
-      font-weight: 600; font-size: 14px; text-decoration: none;
-    }
-    .submit-cta:hover { background: var(--blue-dark); }
-
-    @media (max-width: 640px) {
-      .grid-2, .grid-3 { grid-template-columns: 1fr; }
-      .hero h1 { font-size: 28px; }
-      .hero-stats { flex-direction: column; }
-      .flow { flex-direction: column; }
-      .flow-arrow { display: none; }
-      nav { padding: 12px 16px; }
-      .container { padding: 0 16px; }
-    }
+    /* Dynamic sidebar priority indicator */
+    .ch-ind{flex-shrink:0;margin-left:auto;line-height:1;}
+    /* Sidebar item dimmed when no matching unread */
+    .space-item.dimmed{opacity:0.38;}
+    .space-item{display:flex;align-items:center;gap:9px;padding:7px 8px;border-radius:7px;cursor:pointer;font-size:13px;font-weight:600;color:var(--text);transition:background .1s, color .2s}
+    .space-item:hover{background:var(--bg)}
+    .space-item.active{background:var(--blue-light);color:var(--blue);font-weight:600}
+    .space-item.all-read{font-weight:400;color:var(--gray);}
+    .s-avatar{width:26px;height:26px;border-radius:50%;font-size:10px;font-weight:700;color:white;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+    .chat-area{flex:1;display:flex;flex-direction:column;overflow:hidden;background:var(--white)}
+    .chat-header{padding:12px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;flex-shrink:0}
+    .chat-header-name{font-weight:600;font-size:15px}.chat-header-meta{font-size:12px;color:var(--gray)}
+    .chat-messages{flex:1;overflow-y:auto;padding:12px 20px;display:flex;flex-direction:column;gap:2px}
+    .msg-row{display:flex;gap:10px;padding:6px 10px;border-radius:8px;transition:background .1s}
+    .msg-row:hover{background:var(--bg)}
+    .msg-row.hl-p1{border-left:3px solid var(--red);padding-left:7px;background:rgba(217,48,37,.04);border-radius:0 8px 8px 0}
+    .msg-row.hidden{display:none}
+    .msg-row.vm-unread{border-left:3px solid var(--blue);padding-left:7px;border-radius:0 8px 8px 0;background:rgba(26,115,232,.03);}
+    .msg-row.vm-unread:hover{background:rgba(26,115,232,.07);}
+    .msg-row.vm-read{opacity:0.45;}
+    .msg-row.vm-read:hover{opacity:0.7;background:var(--bg);}
+    /* Own message — right aligned */
+    .msg-row.own{flex-direction:row-reverse;gap:8px;}
+    .msg-row.own:hover{background:transparent;}
+    .own-body{display:flex;flex-direction:column;align-items:flex-end;max-width:70%;}
+    .own-bubble{background:var(--blue-light);color:var(--text);padding:8px 14px;border-radius:18px 18px 4px 18px;font-size:13px;line-height:1.45;word-break:break-word;}
+    .own-time{font-size:11px;color:var(--gray);margin-top:3px;}
+    .msg-avatar{width:32px;height:32px;border-radius:50%;font-size:12px;font-weight:700;color:white;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:2px}
+    .msg-body{flex:1;min-width:0}.msg-header{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px;margin-bottom:2px}
+    .msg-sender{font-size:13px;font-weight:600}.msg-time{font-size:11px;color:var(--gray)}.msg-text{font-size:13px;line-height:1.45}
+    .badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:12px;font-size:11px;font-weight:600;margin-left:4px;vertical-align:middle;cursor:pointer;user-select:none;transition:box-shadow .15s;white-space:nowrap}
+    .badge:not(.loading):hover{box-shadow:0 1px 4px rgba(0,0,0,.18)}.badge:not(.loading):hover::after{content:' ✏️';font-size:9px}
+    .badge.p1{background:var(--red-light);color:var(--red)}.badge.p2{background:var(--yellow-light);color:var(--yellow)}.badge.p3{background:var(--green-light);color:var(--green)}.badge.p4{background:var(--gray-light);color:var(--gray)}
+    .badge.loading{background:var(--gray-light);color:#9aa0a6;animation:pulse 1.2s ease-in-out infinite}
+    @keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+    .btn-samples{background:none;border:1px dashed var(--border);border-radius:7px;padding:6px 12px;font-size:12px;color:var(--gray);cursor:pointer}
+    .btn-samples:hover{border-color:var(--blue);color:var(--blue);background:var(--blue-light)}
+    .empty-state{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--gray);text-align:center;gap:10px;padding:40px}
+    .empty-state .icon{font-size:40px}.empty-state h3{font-size:15px;font-weight:600;color:var(--text)}.empty-state p{font-size:13px;max-width:280px}
+    .settings-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.3);z-index:100;align-items:flex-start;justify-content:flex-end}
+    .settings-overlay.open{display:flex}
+    .settings-panel{background:var(--white);width:320px;height:100%;border-left:1px solid var(--border);display:flex;flex-direction:column;box-shadow:-4px 0 20px rgba(0,0,0,.1)}
+    .settings-header{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;font-weight:600;font-size:15px}
+    .btn-close{background:none;border:none;cursor:pointer;font-size:22px;color:var(--gray)}
+    .settings-body{flex:1;overflow-y:auto;padding:20px}
+    .s-section{margin-bottom:24px}.s-section-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--gray);margin-bottom:10px}
+    .f-label{font-size:12px;font-weight:600;margin-bottom:5px}
+    .f-input{width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:7px;font-size:13px;font-family:inherit;color:var(--text);margin-bottom:10px}
+    .f-input:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 2px var(--blue-light)}
+    textarea.f-input{resize:vertical;min-height:70px;line-height:1.5}
+    .btn-primary{width:100%;padding:9px;background:var(--blue);color:white;border:none;border-radius:7px;cursor:pointer;font-size:13px;font-weight:600}
+    .btn-primary:hover{background:var(--blue-dark)}
+    .save-msg{font-size:12px;margin-top:7px;min-height:18px}.save-msg.ok{color:var(--green)}.save-msg.err{color:var(--red)}
+    .override-menu{position:fixed;z-index:200;background:var(--white);border:1px solid var(--border);border-radius:10px;box-shadow:0 4px 16px rgba(0,0,0,.14);padding:4px 0;min-width:160px}
+    .override-menu-title{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--gray);padding:8px 14px 4px}
+    .override-item{display:flex;align-items:center;gap:9px;padding:8px 14px;cursor:pointer;font-size:13px;transition:background .1s}
+    .override-item:hover{background:var(--bg)}.override-item.current{font-weight:700;background:var(--blue-light)}
+    .o-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}.o-dot.p1{background:var(--red)}.o-dot.p2{background:#f9ab00}.o-dot.p3{background:var(--green)}.o-dot.p4{background:var(--gray)}
+    .online-dot{position:absolute;bottom:0;right:0;width:8px;height:8px;border-radius:50%;border:1.5px solid white;}
+    /* New Chat button */
+    .btn-new-chat{display:flex;align-items:center;gap:8px;width:100%;padding:8px 12px;background:var(--blue-light);color:var(--blue);border:none;border-radius:20px;cursor:pointer;font-size:13px;font-weight:600;transition:background .15s;}
+    .btn-new-chat:hover{background:#d2e3fc;}
+    /* Shortcuts */
+    .shortcut-item{display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:7px;cursor:pointer;font-size:13px;color:var(--text);transition:background .1s;}
+    .shortcut-item:hover{background:var(--bg);}
+    .shortcut-item.shortcut-active{background:var(--blue-light);color:var(--blue);font-weight:600;}
+    /* GChat-style input */
+    .chat-input-area{padding:10px 16px 12px;border-top:1px solid var(--border);flex-shrink:0;background:var(--white);}
+    .gchat-input-box{display:flex;align-items:flex-end;gap:4px;border:1px solid var(--border);border-radius:24px;padding:6px 8px 6px 12px;background:var(--white);transition:box-shadow .15s;}
+    .gchat-input-box:focus-within{border-color:#aaa;box-shadow:0 1px 6px rgba(0,0,0,0.1);}
+    .gchat-textarea{flex:1;border:none;outline:none;resize:none;font-size:14px;font-family:inherit;color:var(--text);line-height:1.4;min-height:24px;max-height:120px;background:transparent;padding:2px 0;}
+    .gchat-textarea::placeholder{color:#9aa0a6;}
+    .gchat-input-actions{display:flex;align-items:center;gap:2px;flex-shrink:0;}
+    .gchat-input-icon-btn{width:32px;height:32px;display:flex;align-items:center;justify-content:center;border:none;background:none;cursor:pointer;border-radius:50%;color:var(--gray);transition:background .1s;}
+    .gchat-input-icon-btn:hover{background:var(--bg);}
+    .gchat-send-btn{width:32px;height:32px;display:flex;align-items:center;justify-content:center;border:none;background:var(--blue);color:white;border-radius:50%;cursor:pointer;transition:background .15s;flex-shrink:0;}
+    .gchat-send-btn:hover{background:var(--blue-dark);}
+    .gchat-send-btn:disabled{background:var(--border);cursor:not-allowed;}
   </style>
 </head>
 <body>
-
-<!-- NAV -->
-<nav>
-  <div class="nav-logo">GP</div>
-  <strong>GChat Priority Filter</strong>
-  <div class="nav-links">
-    <a href="#problem">Problem</a>
-    <a href="#solution">Solution</a>
-    <a href="#prompt">AI Prompt</a>
-    <a href="#privacy">Privacy</a>
-    <a href="#install">Install</a>
+<div class="topbar">
+  <div class="topbar-logo">GP</div>
+  <div><div class="topbar-title">GChat Priority Filter</div><div class="topbar-sub">Powered by DeepSeek AI · Live Demo</div></div>
+  <div class="topbar-search">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="flex-shrink:0;color:#9aa0a6;"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+    <input type="text" placeholder="Search in chats" readonly onclick="this.blur()"/>
   </div>
-</nav>
+  <div class="topbar-right">
+    <button class="btn-settings" onclick="openSettings()">⚙ Settings</button>
+  </div>
+</div>
+<div class="app-body">
+  <div class="sidebar">
+    <!-- New Chat button -->
+    <div style="padding:10px 12px 6px;">
+      <button class="btn-new-chat" onclick="startNewChat()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        New chat
+      </button>
+    </div>
 
-<!-- HERO -->
-<div class="hero">
-  <div class="hero-chip">🏆 Astro Personal AI Challenge · May 2026</div>
-  <h1>Stop drowning in <span>Google Chat</span>.<br>See what matters — instantly.</h1>
-  <p>A Chrome Extension that classifies every GChat message by priority in real-time using DeepSeek AI, so quick commerce teams can triage their inbox at a glance.</p>
-  <div class="hero-stats">
-    <div class="hero-stat"><span class="num">&lt; 2s</span><span class="lbl">Badge render time</span></div>
-    <div class="hero-stat"><span class="num">4</span><span class="lbl">Priority levels</span></div>
-    <div class="hero-stat"><span class="num">≤10</span><span class="lbl">Messages per API call</span></div>
-    <div class="hero-stat"><span class="num">0</span><span class="lbl">Message data stored</span></div>
+    <!-- Shortcuts -->
+    <div style="padding:4px 8px 6px; border-bottom:1px solid var(--border);">
+      <div class="sidebar-label" style="padding:4px 6px;">Shortcuts</div>
+      <div class="shortcut-item" id="sc-home" onclick="shortcutHome()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+        Home
+      </div>
+      <div class="shortcut-item" id="sc-mentions" onclick="shortcutMentions()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        Mentions
+        <span style="margin-left:auto;background:var(--blue);color:white;font-size:10px;font-weight:700;padding:1px 6px;border-radius:10px;" id="mention-count">0</span>
+      </div>
+      <div class="shortcut-item" id="sc-starred" onclick="shortcutStarred()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        Starred
+      </div>
+    </div>
+
+    <!-- Priority filter -->
+    <div style="padding:8px 12px 10px; border-bottom:1px solid var(--border);">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+        <div class="sidebar-label" style="margin:0;">Priority Filter</div>
+        <div style="display:flex;gap:4px;">
+          <button class="pf-sel-btn" onclick="selectAllFilters()">All</button>
+        </div>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:4px;">
+        <div class="pf-chip on p1" data-code="P1_URGENT" onclick="toggleChip(this)">
+          <span class="pf-dot" style="background:var(--red)"></span> Urgent <span class="pf-count" id="count-p1">0</span>
+        </div>
+        <div class="pf-chip on p2" data-code="P2_ACTION" onclick="toggleChip(this)">
+          <span class="pf-dot" style="background:#f9ab00"></span> Action <span class="pf-count" id="count-p2">0</span>
+        </div>
+        <div class="pf-chip on p3" data-code="P3_FYI" onclick="toggleChip(this)">
+          <span class="pf-dot" style="background:var(--green)"></span> FYI <span class="pf-count" id="count-p3">0</span>
+        </div>
+        <div class="pf-chip on p4" data-code="P4_NOISE" onclick="toggleChip(this)">
+          <span class="pf-dot" style="background:#bdc1c6"></span> Noise <span class="pf-count" id="count-p4">0</span>
+        </div>
+      </div>
+    </div>
+    <div style="flex:1; overflow-y:auto; padding:8px;">
+      <div class="sidebar-label" style="padding:2px 4px 8px;">Spaces</div>
+      <div class="space-item active" data-ch="ops-analytics" onclick="switchChannel('ops-analytics')"><div class="s-avatar" style="background:#1a73e8;">OA</div># ops-analytics</div>
+      <div class="space-item" data-ch="incidents"    onclick="switchChannel('incidents')">   <div class="s-avatar" style="background:#d93025;">IN</div># incidents</div>
+      <div class="space-item" data-ch="data-science" onclick="switchChannel('data-science')"><div class="s-avatar" style="background:#1e8e3e;">DS</div># data-science</div>
+      <div class="space-item" data-ch="social"       onclick="switchChannel('social')">      <div class="s-avatar" style="background:#5f6368;">SO</div># social</div>
+
+      <div style="border-top:1px solid var(--border);margin:10px 4px;"></div>
+
+      <div class="sidebar-label" style="padding:2px 4px 8px;">Direct Messages</div>
+      <div class="space-item" data-ch="dm-reza" onclick="switchChannel('dm-reza')">
+        <div style="position:relative;flex-shrink:0;"><div class="s-avatar" style="background:#7b61ff;">RP</div><div class="online-dot" style="background:#1e8e3e;"></div></div>
+        Reza Pratama
+      </div>
+      <div class="space-item" data-ch="dm-siti" onclick="switchChannel('dm-siti')">
+        <div style="position:relative;flex-shrink:0;"><div class="s-avatar" style="background:#e37400;">SR</div><div class="online-dot" style="background:#1e8e3e;"></div></div>
+        Siti Rahma
+      </div>
+      <div class="space-item" data-ch="dm-maya" onclick="switchChannel('dm-maya')">
+        <div style="position:relative;flex-shrink:0;"><div class="s-avatar" style="background:#00897b;">MP</div><div class="online-dot" style="background:#1e8e3e;"></div></div>
+        Maya Putri
+      </div>
+      <div class="space-item" data-ch="dm-rizky" onclick="switchChannel('dm-rizky')">
+        <div style="position:relative;flex-shrink:0;"><div class="s-avatar" style="background:#5c6bc0;">RH</div><div class="online-dot" style="background:#dadce0;"></div></div>
+        Rizky Hakim
+      </div>
+      <div class="space-item" data-ch="dm-budi" onclick="switchChannel('dm-budi')">
+        <div style="position:relative;flex-shrink:0;"><div class="s-avatar" style="background:#1e8e3e;">BS</div><div class="online-dot" style="background:#1e8e3e;"></div></div>
+        Budi Santoso
+      </div>
+      <div class="space-item" data-ch="dm-fajar" onclick="switchChannel('dm-fajar')">
+        <div style="position:relative;flex-shrink:0;"><div class="s-avatar" style="background:#5f6368;">FH</div><div class="online-dot" style="background:#1e8e3e;"></div></div>
+        Fajar Hidayat
+      </div>
+    </div>
+  </div>
+  <div class="chat-area">
+    <div class="chat-header">
+      <div class="s-avatar" id="ch-avatar" style="background:#1a73e8;width:32px;height:32px;font-size:12px;">OA</div>
+      <div><div class="chat-header-name" id="ch-name"># ops-analytics</div><div class="chat-header-meta" id="ch-meta">Quick Commerce · Buyer Experience Team</div></div>
+      <div style="margin-left:auto;"><button class="btn-samples" onclick="loadSamples()">+ Add More Samples</button></div>
+    </div>
+    <div class="chat-messages" id="chat-messages">
+      <div class="empty-state" id="empty-state">
+        <div class="icon">💬</div>
+        <h3>No messages yet</h3>
+        <p>Type a message below or load quick commerce samples to see AI priority classification in action.</p>
+      </div>
+    </div>
+    <div class="chat-input-area">
+      <div class="gchat-input-box">
+        <button class="gchat-input-icon-btn" title="Add attachment">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+        </button>
+        <textarea class="gchat-textarea" id="msg-input" rows="1"
+          placeholder="Message #ops-analytics"
+          onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+        <div class="gchat-input-actions">
+          <button class="gchat-input-icon-btn" title="Emoji">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>
+          </button>
+          <button class="gchat-input-icon-btn" title="Upload file">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+          </button>
+          <button class="gchat-send-btn" id="btn-send" onclick="sendMessage()" title="Send">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
   </div>
 </div>
 
-<div class="container">
-
-  <!-- PROBLEM -->
-  <div class="section" id="problem">
-    <div class="section-label">The Problem</div>
-    <div class="section-title">Quick commerce teams can't tell urgent from noise</div>
-    <p class="section-sub">Operations teams in quick commerce live and die by speed. But their main comms tool — Google Chat — treats every message the same.</p>
-
-    <div style="margin-top: 28px;">
-      <div class="pain-box">
-        <h3>🚨 The Real Pain</h3>
-        <p>A data analyst at a quick commerce company can receive 200+ Google Chat messages a day across a dozen spaces. An ops incident escalation sits unread next to a "who wants lunch?" message — with no visual difference. Critical SLA breaches get missed. GMV drops go unnoticed for hours.</p>
-      </div>
-      <div class="grid-3">
-        <div class="card">
-          <div style="font-size:24px; margin-bottom:8px;">⏱</div>
-          <strong>45–60 min/day</strong>
-          <p style="font-size:13px; color:var(--gray); margin-top:4px;">Lost context-switching through low-priority messages</p>
+<div class="settings-overlay" id="settings-overlay" onclick="closeOutside(event)">
+  <div class="settings-panel">
+    <div class="settings-header">⚙ Settings<button class="btn-close" onclick="closeSettings()">×</button></div>
+    <div class="settings-body">
+      <div class="s-section">
+        <div class="s-section-title">Your Profile</div>
+        <div style="font-size:12px;color:var(--gray);margin-bottom:4px;line-height:1.6;">
+          <strong style="color:var(--text);">This is how the AI understands who you are.</strong><br>
+          Without your profile, the AI classifies messages generically — every incident looks like <em>your</em> P1. With your profile, it knows your role, team, and what you actually own, so it can answer: <em>"Is this message relevant to <strong>me</strong>, right now?"</em>
         </div>
-        <div class="card">
-          <div style="font-size:24px; margin-bottom:8px;">🚨</div>
-          <strong>Missed escalations</strong>
-          <p style="font-size:13px; color:var(--gray); margin-top:4px;">P1 incidents buried under FYI updates and social chatter</p>
+        <div style="font-size:11px;background:var(--blue-light);color:var(--blue);border-radius:7px;padding:8px 10px;margin-bottom:14px;line-height:1.5;">
+          💡 Example: A "dashboard is down" alert classifies as 🔴 P1 for everyone without context. With your profile set as <em>Lead Data Analyst, Buyer Experience</em> — if the dashboard isn't yours to fix, it becomes 🟢 P3. Your attention stays on what matters to you.
         </div>
-        <div class="card">
-          <div style="font-size:24px; margin-bottom:8px;">😩</div>
-          <strong>Cognitive overload</strong>
-          <p style="font-size:13px; color:var(--gray); margin-top:4px;">No native triage — everything demands the same attention</p>
-        </div>
+        <div class="f-label">Your Name <span style="font-weight:400;color:var(--gray);">— used to detect @mentions directed at you</span></div>
+        <input type="text" class="f-input" id="s-name" placeholder="e.g. Irwan"/>
+        <div class="f-label">Title <span style="font-weight:400;color:var(--gray);">— helps AI understand your seniority & focus</span></div>
+        <input type="text" class="f-input" id="s-title" placeholder="e.g. Lead Data Analyst"/>
+        <div class="f-label">Team <span style="font-weight:400;color:var(--gray);">— your squad or squad</span></div>
+        <input type="text" class="f-input" id="s-team" placeholder="e.g. Buyer Experience"/>
+        <div class="f-label">Your Scope <span style="font-weight:400;color:var(--gray);">— what domains & systems you own</span></div>
+        <textarea class="f-input" id="s-scope" placeholder="e.g. recommendation system, search ranking, campaigns, marketing analytics, fraud detection"></textarea>
+        <button class="btn-primary" onclick="saveProfile()">Save Profile</button>
+        <div class="save-msg" id="profile-msg"></div>
       </div>
     </div>
   </div>
+</div>
 
-  <!-- SOLUTION -->
-  <div class="section" id="solution">
-    <div class="section-label">The Solution</div>
-    <div class="section-title">Priority badges — injected directly into Google Chat</div>
-    <p class="section-sub">The extension observes Google Chat in real-time, classifies each message using DeepSeek V3, and injects a visual priority badge inline — no new tab, no context switch.</p>
+<div class="override-menu" id="override-menu" style="display:none;">
+  <div class="override-menu-title">Change Priority</div>
+  <div class="override-item" data-code="P1_URGENT"><div class="o-dot p1"></div>🔴 Urgent</div>
+  <div class="override-item" data-code="P2_ACTION"><div class="o-dot p2"></div>🟡 Action Needed</div>
+  <div class="override-item" data-code="P3_FYI"><div class="o-dot p3"></div>🟢 FYI</div>
+  <div class="override-item" data-code="P4_NOISE"><div class="o-dot p4"></div>⚪ Noise</div>
+</div>
 
-    <!-- Priority table -->
-    <div class="card" style="margin-top:28px; padding:0; overflow:hidden;">
-      <table class="priority-table">
-        <thead>
-          <tr><th>Badge</th><th>Level</th><th>Trigger</th><th>Quick Commerce Examples</th></tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td><span class="pill p1">🔴 Urgent</span></td>
-            <td><strong>P1_URGENT</strong></td>
-            <td>Act NOW — incident, SLA breach, system down</td>
-            <td><em>"Orders stuck 15 min", "Dashboard down", "Pipeline failed"</em></td>
-          </tr>
-          <tr>
-            <td><span class="pill p2">🟡 Action</span></td>
-            <td><strong>P2_ACTION</strong></td>
-            <td>Needs response or decision today</td>
-            <td><em>"Check GMV drop?", "Sign off on promo logic", "Data request"</em></td>
-          </tr>
-          <tr>
-            <td><span class="pill p3">🟢 FYI</span></td>
-            <td><strong>P3_FYI</strong></td>
-            <td>Good to read, no action required</td>
-            <td><em>"Weekly KPI deck ready", "Standup notes", "Report attached"</em></td>
-          </tr>
-          <tr>
-            <td><span class="pill p4">⚪ Noise</span></td>
-            <td><strong>P4_NOISE</strong></td>
-            <td>Social / off-topic — safe to skip</td>
-            <td><em>"Anyone for lunch?", "Great job team! 🎉", memes</em></td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+<script>
+// ── TODO: Paste your DeepSeek API key here to enable live classification ──────
+const DEFAULT_API_KEY = '';
+// ─────────────────────────────────────────────────────────────────────────────
 
-    <!-- Live demo mockup -->
-    <div style="margin-top:36px;">
-      <div class="section-label" style="margin-bottom:12px;">Live Demo — Google Chat with badges injected</div>
-      <div class="gchat-demo">
-        <div class="gchat-bar">
-          <span style="font-size:18px;">💬</span>
-          <div><div class="space"># ops-incident-channel</div><div class="meta">14 members · Quick Commerce Ops</div></div>
+const VALID=['P1_URGENT','P2_ACTION','P3_FYI','P4_NOISE'];
+const LABEL={P1_URGENT:'🔴 Urgent',P2_ACTION:'🟡 Action',P3_FYI:'🟢 FYI',P4_NOISE:'⚪ Noise'};
+const CLS={P1_URGENT:'p1',P2_ACTION:'p2',P3_FYI:'p3',P4_NOISE:'p4'};
+const COLORS=['#1a73e8','#d93025','#1e8e3e','#e37400','#7b61ff','#00897b','#c2185b','#5c6bc0'];
+let idx=0,activeOvr=null,currentChannel='ops-analytics';
+const readMsgs = new Set();
+
+// Per-channel message store: channelId → [{msgId, sender, text, time, priority}]
+const channelStore = new Map();
+
+const CHANNEL_META = {
+  'ops-analytics': {name:'# ops-analytics', meta:'Quick Commerce · Buyer Experience Team', avatar:'OA', color:'#1a73e8'},
+  'incidents':     {name:'# incidents',      meta:'Ops & Engineering',                      avatar:'IN', color:'#d93025'},
+  'data-science':  {name:'# data-science',   meta:'Data Science Team',                      avatar:'DS', color:'#1e8e3e'},
+  'social':        {name:'# social',          meta:'Team · 24 members',                      avatar:'SO', color:'#5f6368'},
+  'dm-reza':  {name:'Reza Pratama',  meta:'Lead Engineer · Online',    avatar:'RP', color:'#7b61ff'},
+  'dm-siti':  {name:'Siti Rahma',    meta:'Product Manager · Online',  avatar:'SR', color:'#e37400'},
+  'dm-maya':  {name:'Maya Putri',    meta:'Risk & Fraud Analyst · Online', avatar:'MP', color:'#00897b'},
+  'dm-rizky': {name:'Rizky Hakim',   meta:'ML Engineer · Away',        avatar:'RH', color:'#5c6bc0'},
+  'dm-budi':  {name:'Budi Santoso',  meta:'Data Scientist · Online',   avatar:'BS', color:'#1e8e3e'},
+  'dm-fajar': {name:'Fajar Hidayat', meta:'Operations · Online',       avatar:'FH', color:'#5f6368'},
+};
+
+const OPS_HISTORY = [
+  {s:'Andi Kurniawan', t:'Daily standup recap: semua pipeline bersih, SLA met yesterday.', d:'P3_FYI', tm:'8:05 AM'},
+  {s:'Dewi Nuraini',   t:'Buyer retention rate minggu ini +1.8% WoW. Trend positif continues.', d:'P3_FYI', tm:'8:18 AM'},
+  {s:'Budi Santoso',   t:'Model retraining dijadwalkan malam ini jam 02:00. Estimasi 3 jam.', d:'P2_ACTION', tm:'8:34 AM'},
+  {s:'Irwan',          t:'Noted, gue set alert monitoring untuk periode itu.', d:'P2_ACTION', tm:'8:40 AM'},
+];
+
+const SPACE_HISTORY = {
+  'incidents': [
+    {s:'Andi Kurniawan', t:'[RESOLVED] Payment gateway timeout tadi malam sudah fixed. Total downtime 12 menit.', d:'P3_FYI', tm:'7:50 AM'},
+    {s:'Reza Pratama',   t:'Good recovery time. Post-mortem draft udah gue buat di Confluence.', d:'P3_FYI', tm:'8:02 AM'},
+    {s:'Dewi Nuraini',   t:'Thanks team! Response time-nya cepat banget 🙌', d:'P4_NOISE', tm:'8:10 AM'},
+  ],
+  'data-science': [
+    {s:'Budi Santoso',   t:'Monthly model review selesai: semua model above baseline. Full report di Drive.', d:'P3_FYI', tm:'8:00 AM'},
+    {s:'Rizky Hakim',    t:'Ada yang mau join ML sync besok jam 3? Bahas experiment infra baru.', d:'P2_ACTION', tm:'8:15 AM'},
+    {s:'Irwan',          t:'Gue join!', d:'P4_NOISE', tm:'8:22 AM'},
+  ],
+  'social': [
+    {s:'Fajar Hidayat',  t:'Happy birthday @Dewi!! Semoga panjang umur dan sukses selalu 🎂🎉', d:'P4_NOISE', tm:'8:00 AM'},
+    {s:'Siti Rahma',     t:'Happy bday Dewi!! 🎊🎊', d:'P4_NOISE', tm:'8:03 AM'},
+    {s:'Dewi Nuraini',   t:'Makasih semua!! 😊🙏 kalian the best!', d:'P4_NOISE', tm:'8:11 AM'},
+  ],
+};
+
+const DM_DATA = {
+  'dm-reza': [
+    {s:'Reza Pratama', t:'Kemarin ada anomaly GMV di Surabaya, lo sempet cek?', d:'P3_FYI', tm:'8:10 AM', r:true},
+    {s:'Irwan',        t:'Udah, false alarm — delay pipeline aja. Udah normal.', d:'P3_FYI', tm:'8:17 AM', r:true},
+    {s:'Reza Pratama', t:'Oke siap, makasih! Gue update ke lead ya.', d:'P4_NOISE', tm:'8:20 AM', r:true},
+    {s:'Reza Pratama', t:'Bro, CVR masih drop nih dari tadi pagi. Lo udah cek backend-nya belum?', d:'P1_URGENT', tm:'9:02 AM'},
+    {s:'Irwan',        t:'Lagi gue cek, kayanya masalah di recommendation engine-nya.', d:'P2_ACTION', tm:'9:15 AM'},
+    {s:'Reza Pratama', t:'Oke gue tunggu update dari lo ya. Tim ops udah nanya terus nih 😬', d:'P2_ACTION', tm:'9:31 AM'},
+    {s:'Reza Pratama', t:'Udah ada estimasi ETA buat restore belum?', d:'P2_ACTION', tm:'9:44 AM'},
+  ],
+  'dm-siti': [
+    {s:'Siti Rahma', t:'Deck quarterly OKR review udah gue finalize, bisa lo review sekali?', d:'P2_ACTION', tm:'8:05 AM', r:true},
+    {s:'Irwan',      t:'Udah gue baca, overall oke. Minor comments gue kasih di doc ya.', d:'P3_FYI', tm:'8:30 AM', r:true},
+    {s:'Siti Rahma', t:'Oke noted, thanks Irwan!', d:'P4_NOISE', tm:'8:35 AM', r:true},
+    {s:'Siti Rahma', t:'Irwan, bisa tolong pull data GMV breakdown per kategori untuk kemarin?', d:'P2_ACTION', tm:'9:10 AM'},
+    {s:'Siti Rahma', t:'Butuhnya sebelum meeting 2pm. Kalau bisa format Excel ya 🙏', d:'P2_ACTION', tm:'9:12 AM'},
+    {s:'Irwan',      t:'Siap, lagi gue proses. Mau di-split per kota juga atau total aja?', d:'P2_ACTION', tm:'9:20 AM'},
+    {s:'Siti Rahma', t:'Per kota juga dong, makasih banyak Irwan!', d:'P3_FYI', tm:'9:22 AM'},
+  ],
+  'dm-maya': [
+    {s:'Maya Putri', t:'Fraud model v1.2 udah deploy ke production tadi pagi. Berjalan normal.', d:'P3_FYI', tm:'7:55 AM', r:true},
+    {s:'Irwan',      t:'Good, precision metric-nya stabil kan?', d:'P3_FYI', tm:'8:00 AM', r:true},
+    {s:'Maya Putri', t:'Stabil, precision 94.2% vs 93.8% baseline. Happy banget hasilnya 🎉', d:'P3_FYI', tm:'8:05 AM', r:true},
+    {s:'Maya Putri', t:'URGENT: Fraud model ngedetect 3x spike promo abuse di Jakarta. Perlu sync sekarang.', d:'P1_URGENT', tm:'9:05 AM'},
+    {s:'Maya Putri', t:'Kita suspect ada koordinasi bot beli voucher massal. Data lo perlu buat forensik.', d:'P1_URGENT', tm:'9:06 AM'},
+    {s:'Irwan',      t:'On it. Gue pull transaction pattern-nya sekarang.', d:'P2_ACTION', tm:'9:20 AM'},
+    {s:'Maya Putri', t:'Makasih, tunggu gue ya. Fraud team juga udah standby.', d:'P3_FYI', tm:'9:25 AM'},
+  ],
+  'dm-rizky': [
+    {s:'Rizky Hakim', t:'Experiment feature ranking baru mulai running hari ini.', d:'P3_FYI', tm:'8:00 AM', r:true},
+    {s:'Irwan',       t:'Oke noted. Kira-kira 2 minggu buat reach significance?', d:'P3_FYI', tm:'8:08 AM', r:true},
+    {s:'Rizky Hakim', t:'Yep sekitar itu. Gue ping lo kalau udah ada hasil.', d:'P3_FYI', tm:'8:10 AM', r:true},
+    {s:'Rizky Hakim', t:'@Irwan A/B test #142 homepage recommendation udah reach significance. Variant B menang +8% CTR.', d:'P2_ACTION', tm:'9:00 AM'},
+    {s:'Rizky Hakim', t:'Butuh approval lo sebelum gue ship ke production besok pagi.', d:'P2_ACTION', tm:'9:02 AM'},
+    {s:'Irwan',       t:'Gue review dulu methodology-nya, ada concern soal sample size di Tier 2 kota.', d:'P2_ACTION', tm:'9:30 AM'},
+    {s:'Rizky Hakim', t:'Fair point, gue kirim full stat report-nya ya.', d:'P3_FYI', tm:'9:35 AM'},
+  ],
+  'dm-budi': [
+    {s:'Budi Santoso', t:'Feature store migration udah done minggu lalu. Pipeline downstream aman semua.', d:'P3_FYI', tm:'8:15 AM', r:true},
+    {s:'Irwan',        t:'Nice! Ada latency improvement yang keliatan?', d:'P2_ACTION', tm:'8:20 AM', r:true},
+    {s:'Budi Santoso', t:'Ada, query time turun ~18% rata-rata. Gue include di weekly report.', d:'P3_FYI', tm:'8:25 AM', r:true},
+    {s:'Budi Santoso', t:'FYI search ranking model v2.3 udah live tadi malam. Precision naik +4.2%.', d:'P3_FYI', tm:'9:05 AM'},
+    {s:'Budi Santoso', t:'Full evaluation report udah gue share di Drive folder team.', d:'P3_FYI', tm:'9:07 AM'},
+    {s:'Irwan',        t:'Nice! Impact ke CVR keliatan belum?', d:'P2_ACTION', tm:'9:40 AM'},
+    {s:'Budi Santoso', t:'Belum 24 jam, data-nya belum cukup. Besok baru bisa liat.', d:'P3_FYI', tm:'9:45 AM'},
+  ],
+  'dm-fajar': [
+    {s:'Fajar Hidayat', t:'Eh lo udah liat email HR soal team outing bulan depan?', d:'P4_NOISE', tm:'8:05 AM', r:true},
+    {s:'Irwan',         t:'Udah, kayaknya seru tuh ke Puncak. Lo ikut?', d:'P4_NOISE', tm:'8:12 AM', r:true},
+    {s:'Fajar Hidayat', t:'Ikut dong! Udah gue daftarin nama gue hehe 😄', d:'P4_NOISE', tm:'8:15 AM', r:true},
+    {s:'Fajar Hidayat', t:'Bro makan siang dimana nih hari ini? Ada yang mau ke warteg?', d:'P4_NOISE', tm:'9:00 AM'},
+    {s:'Irwan',         t:'Gue masih stuck meeting, nanti nyusul deh 😅', d:'P4_NOISE', tm:'9:10 AM'},
+    {s:'Fajar Hidayat', t:'Okelah, gue pesenin sekalian ya haha', d:'P4_NOISE', tm:'9:15 AM'},
+    {s:'Fajar Hidayat', t:'Weekend kemarin lo kemana btw? Ga keliatan di group trip', d:'P4_NOISE', tm:'9:45 AM'},
+  ],
+};
+
+function switchChannel(id) {
+  // Mark previous channel as read before leaving
+  if (currentChannel && currentChannel !== id) markChannelRead(currentChannel);
+  currentChannel = id;
+  // Clear any active shortcut highlight
+  ['sc-home','sc-mentions','sc-starred'].forEach(sid => document.getElementById(sid)?.classList.remove('shortcut-active'));
+  // Sidebar active state
+  document.querySelectorAll('[data-ch]').forEach(el => el.classList.toggle('active', el.dataset.ch === id));
+  // Update header
+  const ch = CHANNEL_META[id] || {};
+  document.getElementById('ch-avatar').textContent = ch.avatar || '';
+  document.getElementById('ch-avatar').style.background = ch.color || '#1a73e8';
+  document.getElementById('ch-name').textContent = ch.name || id;
+  document.getElementById('ch-meta').textContent = ch.meta || '';
+  // Update input placeholder
+  const isSpace = !id.startsWith('dm-');
+  document.getElementById('msg-input').placeholder = isSpace ? `Message ${ch.name||id}` : `Message ${ch.name||id}`;
+  // Re-render messages for this channel
+  const container = document.getElementById('chat-messages');
+  container.innerHTML = '';
+  const msgs = channelStore.get(id) || [];
+  if (!msgs.length) {
+    container.innerHTML = '<div class="empty-state"><div class="icon">💬</div><h3>No messages yet</h3><p>Type below to start the conversation.</p></div>';
+  } else {
+    msgs.forEach(m => renderMsg(m.msgId, m.sender, m.text, m.time, m.priority));
+    injectUnreadSeparator();
+  }
+  updateCounts();
+  updateSidebarIndicators();
+}
+
+function updateMentionCount() {
+  const myName = (getCtx().name || 'Irwan').split(' ')[0].toLowerCase();
+  let count = 0;
+  for (const msgs of channelStore.values()) {
+    msgs.forEach(m => {
+      if (!readMsgs.has(m.msgId) && m.text.toLowerCase().includes('@' + myName)) count++;
+    });
+  }
+  const el = document.getElementById('mention-count');
+  if (el) { el.textContent = count; el.style.display = count ? '' : 'none'; }
+}
+
+// ── SHORTCUTS ────────────────────────────────────────────────────────────────
+
+function shortcutHome() {
+  setShortcutActive('sc-home');
+  switchChannel('ops-analytics');
+}
+
+function shortcutMentions() {
+  setShortcutActive('sc-mentions');
+  const myName = (getCtx().name || 'Irwan').split(' ')[0].toLowerCase();
+  const mentioned = [];
+  for (const [chId, msgs] of channelStore.entries()) {
+    msgs.forEach(m => {
+      if (m.text.toLowerCase().includes('@' + myName)) {
+        mentioned.push({ ...m, _channel: chId });
+      }
+    });
+  }
+  showVirtualView('Mentions', '@' + (getCtx().name||'Irwan') + ' — messages directed at you', mentioned);
+}
+
+function shortcutStarred() {
+  setShortcutActive('sc-starred');
+  const urgent = [];
+  for (const [chId, msgs] of channelStore.entries()) {
+    msgs.forEach(m => {
+      if (!readMsgs.has(m.msgId) && m.priority === 'P1_URGENT') urgent.push({ ...m, _channel: chId });
+    });
+  }
+  showVirtualView('Starred', '🔴 Urgent messages across all spaces & DMs', urgent);
+}
+
+function setShortcutActive(id) {
+  // Clear sidebar channel active state
+  document.querySelectorAll('[data-ch]').forEach(el => el.classList.remove('active'));
+  // Highlight active shortcut
+  ['sc-home','sc-mentions','sc-starred'].forEach(sid => {
+    document.getElementById(sid)?.classList.toggle('shortcut-active', sid === id);
+  });
+}
+
+function showVirtualView(title, meta, messages) {
+  // Null out so no channel gets the "never dimmed" exception in virtual view
+  currentChannel = null;
+  updateSidebarIndicators();
+
+  // Update header
+  const avatar = title === 'Mentions' ? '💬' : '⭐';
+  document.getElementById('ch-avatar').textContent = avatar;
+  document.getElementById('ch-avatar').style.background = title === 'Mentions' ? '#1a73e8' : '#f9ab00';
+  document.getElementById('ch-name').textContent = title;
+  document.getElementById('ch-meta').textContent = meta;
+  document.getElementById('msg-input').placeholder = 'Switch to a channel to reply…';
+  // Render messages
+  const container = document.getElementById('chat-messages');
+  container.innerHTML = '';
+  if (!messages.length) {
+    container.innerHTML = `<div class="empty-state"><div class="icon">${title==='Mentions'?'💬':'⭐'}</div><h3>No ${title.toLowerCase()} yet</h3></div>`;
+    return;
+  }
+  messages.forEach(m => renderVirtualMsg(m));
+  updateCounts();
+}
+
+function startNewChat() {
+  const name = prompt('Start a new DM with:');
+  if (!name || !name.trim()) return;
+  const n = name.trim();
+  const id = 'dm-' + n.toLowerCase().replace(/\s+/g,'-') + '-' + Date.now();
+  CHANNEL_META[id] = { name: n, meta: 'Direct Message · Online', avatar: n.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase(), color: COLORS[n.charCodeAt(0)%COLORS.length] };
+  // Add to sidebar
+  const section = document.querySelector('[data-ch="dm-reza"]').closest('.sidebar-section');
+  const item = document.createElement('div');
+  item.className = 'space-item'; item.dataset.ch = id;
+  item.onclick = () => switchChannel(id);
+  const col = CHANNEL_META[id].color;
+  const av  = CHANNEL_META[id].avatar;
+  item.innerHTML = `<div style="position:relative;flex-shrink:0;"><div class="s-avatar" style="background:${col};">${av}</div><div class="online-dot" style="background:#1e8e3e;"></div></div>${esc(n)}`;
+  section.appendChild(item);
+  switchChannel(id);
+}
+
+const getKey=()=>localStorage.getItem('gcpf_key')||DEFAULT_API_KEY;
+const getCtx=()=>{try{return JSON.parse(localStorage.getItem('gcpf_ctx')||'{}')}catch{return{}}};
+window.addEventListener('load',()=>{
+  const c=getCtx();
+  if(c.name)document.getElementById('s-name').value=c.name;
+  if(c.title)document.getElementById('s-title').value=c.title;
+  if(c.team)document.getElementById('s-team').value=c.team;
+  if(c.scope)document.getElementById('s-scope').value=c.scope;
+
+  // Pre-load ops-analytics history (pre-read, before unread SAMPLES)
+  OPS_HISTORY.forEach(m => {
+    const msgId = 'oh-'+(++idx);
+    appendMsg(msgId, m.s, m.t, m.tm, m.d, 'ops-analytics');
+    readMsgs.add(msgId);
+  });
+
+  // Pre-load space channel histories (all pre-read)
+  Object.entries(SPACE_HISTORY).forEach(([chId, msgs]) => {
+    msgs.forEach(m => {
+      const msgId = 'sh-'+(++idx);
+      appendMsg(msgId, m.s, m.t, m.tm, m.d, chId);
+      readMsgs.add(msgId);
+    });
+  });
+
+  // Pre-load DM conversations (older messages pre-read, newer unread)
+  Object.entries(DM_DATA).forEach(([chId, msgs]) => {
+    msgs.forEach(m => {
+      const msgId = 'dm-'+(++idx);
+      appendMsg(msgId, m.s, m.t, m.tm, m.d, chId);
+      if (m.r) readMsgs.add(msgId);
+    });
+  });
+
+  // Auto-load ops-analytics unread samples on first open
+  loadSamples();
+  updateMentionCount();
+  updateSidebarIndicators();
+});
+function openSettings(){document.getElementById('settings-overlay').classList.add('open');}
+function closeSettings(){document.getElementById('settings-overlay').classList.remove('open');}
+function closeOutside(e){if(e.target===document.getElementById('settings-overlay'))closeSettings();}
+function saveProfile(){
+  const c={name:v('s-name'),title:v('s-title'),team:v('s-team'),scope:v('s-scope')};
+  localStorage.setItem('gcpf_ctx',JSON.stringify(c));
+  // input-sender removed; profile name used directly in sendMessage
+  showMsg('profile-msg','✓ Saved','ok');
+}
+function v(id){return document.getElementById(id).value.trim();}
+function showMsg(id,txt,type){const el=document.getElementById(id);el.textContent=txt;el.className='save-msg '+type;setTimeout(()=>{el.textContent='';el.className='save-msg';},2500);}
+function handleKey(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMessage();}}
+function autoResize(el){el.style.height='auto';el.style.height=Math.min(el.scrollHeight,120)+'px';}
+async function sendMessage(){
+  const inp=document.getElementById('msg-input');
+  const sender=getCtx().name||'You';
+  const text=inp.value.trim();if(!text)return;
+  inp.value='';autoResize(inp);
+  document.getElementById('empty-state')?.remove();
+  const msgId='msg-'+(++idx);
+  const time=new Date().toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'});
+  appendMsg(msgId,sender,text,time,null);scrollBottom();
+  // Own messages don't need classification
+  // await classifyBatch([{msgId,text}]);
+}
+const SAMPLES=[
+  {s:'Reza Pratama',  t:'🚨 CVR drop 22% last hour — Bandung & Surabaya. Recommendation widget might be broken. Can you check ASAP?', d:'P1_URGENT'},
+  {s:'Siti Rahma',    t:'@Irwan can you pull the GMV breakdown by category for yesterday? Need it before the 2pm review.',           d:'P2_ACTION'},
+  {s:'Budi Santoso',  t:'Search ranking model retrained last night. Precision improved +4.2% on holdout set. Full report in Drive.',  d:'P3_FYI'},
+  {s:'Andi Kurniawan',t:'Data pipeline for campaign attribution failed at 03:00. ETL restarted, backfill running. ETA 30 min.',       d:'P2_ACTION'},
+  {s:'Dewi Nuraini',  t:'Weekly active buyer report is ready — WoW growth +3.1%. Deck shared on Drive.',                              d:'P3_FYI'},
+  {s:'Fajar Hidayat', t:'Anyone wants to grab lunch at the new place downstairs? 😄',                                                  d:'P4_NOISE'},
+  {s:'Maya Putri',    t:'Fraud model flagged 3x spike in promo abuse in Jakarta — suspected bot activity. Need sync today.',          d:'P1_URGENT'},
+  {s:'Rizky Hakim',   t:'@Irwan A/B test #142 (new homepage recommendation) reached significance. Variant B wins. Can you sign off to ship?', d:'P2_ACTION'},
+];
+async function loadSamples(){
+  const batch=SAMPLES.map(s=>{
+    const msgId='msg-'+(++idx);
+    const m=String(Math.floor(Math.random()*60)).padStart(2,'0');
+    const h=9+Math.floor(Math.random()*4);
+    appendMsg(msgId,s.s,s.t,h+':'+m+' AM',null,'ops-analytics');
+    return{msgId,text:s.t,dummyPriority:s.d};
+  });
+  if(currentChannel==='ops-analytics'){
+    document.getElementById('empty-state')?.remove();
+    injectUnreadSeparator(false);
+    scrollBottom();
+  }
+  await classifyBatch(batch);
+}
+function appendMsg(msgId, sender, text, time, priority, channel) {
+  const ch = channel || currentChannel;
+  if (!channelStore.has(ch)) channelStore.set(ch, []);
+  channelStore.get(ch).push({msgId, sender, text, time, priority: priority || null});
+  if (ch === currentChannel) {
+    document.getElementById('empty-state')?.remove();
+    renderMsg(msgId, sender, text, time, priority);
+  }
+}
+
+function renderMsg(msgId, sender, text, time, priority) {
+  const myName = getCtx().name || 'Irwan';
+  const isOwn  = sender === myName || sender === 'You';
+  const c    = document.getElementById('chat-messages');
+  const init = sender.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
+  const col  = isOwn ? '#1a73e8' : COLORS[sender.charCodeAt(0) % COLORS.length];
+  const row  = document.createElement('div');
+  row.dataset.msgId    = msgId;
+  row.dataset.priority = priority || '';
+
+  if (isOwn) {
+    row.className = 'msg-row own';
+    row.innerHTML = `
+      <div class="msg-avatar" style="background:${col}">${esc(init)}</div>
+      <div class="own-body">
+        <div class="own-bubble">${esc(text)}</div>
+        <div class="own-time">${esc(time)}</div>
+      </div>`;
+  } else {
+    // No badge in chat — classification is surfaced only in the sidebar summary
+    row.className = 'msg-row';
+    row.innerHTML = `<div class="msg-avatar" style="background:${col}">${esc(init)}</div>
+<div class="msg-body"><div class="msg-header"><span class="msg-sender">${esc(sender)}</span><span class="msg-time">${esc(time)}</span></div>
+<div class="msg-text">${esc(text)}</div></div>`;
+  }
+
+  c.appendChild(row); applyFilterRow(row);
+}
+
+const VM_BADGE_CLS = {P1_URGENT:'p1',P2_ACTION:'p2',P3_FYI:'p3',P4_NOISE:'p4'};
+const VM_BADGE_LBL = {P1_URGENT:'🔴 Urgent',P2_ACTION:'🟡 Action',P3_FYI:'🟢 FYI',P4_NOISE:'⚪ Noise'};
+
+function renderVirtualMsg(m) {
+  const isSpace  = m._channel && !m._channel.startsWith('dm-');
+  const ch       = CHANNEL_META[m._channel] || {};
+  const isRead   = readMsgs.has(m.msgId);
+  const c        = document.getElementById('chat-messages');
+  const row      = document.createElement('div');
+  row.dataset.msgId    = m.msgId;
+  row.dataset.priority = m.priority || '';
+  row.className       = `msg-row ${isRead ? 'vm-read' : 'vm-unread'}`;
+  row.dataset.virtual = '1';
+  if (m._channel) {
+    row.style.cursor = 'pointer';
+    row.title = `Go to ${CHANNEL_META[m._channel]?.name || m._channel}`;
+    row.addEventListener('click', () => switchChannel(m._channel));
+  }
+
+  const badgeHtml = m.priority && VM_BADGE_CLS[m.priority]
+    ? `<span class="badge ${VM_BADGE_CLS[m.priority]}" style="cursor:default;font-size:10px;padding:1px 6px;">${VM_BADGE_LBL[m.priority]}</span>`
+    : '';
+
+  if (isSpace) {
+    const chInit = ch.avatar || m._channel.slice(0,2).toUpperCase();
+    const chCol  = isRead ? '#b0b8c1' : (ch.color || '#1a73e8');
+    row.innerHTML = `
+      <div class="msg-avatar" style="background:${chCol}">${esc(chInit)}</div>
+      <div class="msg-body">
+        <div class="msg-header">
+          <span class="msg-sender">${esc(ch.name || m._channel)}</span>
+          ${badgeHtml}
+          <span class="msg-time">${esc(m.time)}</span>
         </div>
-        <div class="gchat-msgs">
-          <div class="msg hl-p1">
-            <div class="avatar" style="background:#d93025;">RP</div>
-            <div class="msg-body">
-              <div class="msg-head">
-                <span class="sender">Reza Pratama</span>
-                <span class="badge p1">🔴 Urgent</span>
-                <span class="ts">10:14</span>
-              </div>
-              <div class="msg-text">🚨 Dashboard down! Orders not showing since 10 min. Rider app also affected — need immediate check from data team.</div>
-            </div>
-          </div>
-          <div class="msg hl-p1">
-            <div class="avatar" style="background:#7b61ff;">AK</div>
-            <div class="msg-body">
-              <div class="msg-head">
-                <span class="sender">Andi Kurniawan</span>
-                <span class="badge p1">🔴 Urgent</span>
-                <span class="ts">10:16</span>
-              </div>
-              <div class="msg-text">Confirmed — data pipeline job failed at 10:07. Escalating to eng now. ETA 15 min to restore.</div>
-            </div>
-          </div>
-          <div class="msg">
-            <div class="avatar" style="background:#e37400;">SR</div>
-            <div class="msg-body">
-              <div class="msg-head">
-                <span class="sender">Siti Rahma</span>
-                <span class="badge p2">🟡 Action</span>
-                <span class="ts">10:19</span>
-              </div>
-              <div class="msg-text">Irwan, can you check yesterday's GMV drop in Bandung? Looks like -18% vs last week — need analysis before the 2pm review call.</div>
-            </div>
-          </div>
-          <div class="msg">
-            <div class="avatar" style="background:#1e8e3e;">BS</div>
-            <div class="msg-body">
-              <div class="msg-head">
-                <span class="sender">Budi Santoso</span>
-                <span class="badge p3">🟢 FYI</span>
-                <span class="ts">10:25</span>
-              </div>
-              <div class="msg-text">Weekly KPI summary: GMV +4.2% WoW, cancellation rate down to 2.1%. Full deck in Drive.</div>
-            </div>
-          </div>
-          <div class="msg">
-            <div class="avatar" style="background:#5f6368;">FH</div>
-            <div class="msg-body">
-              <div class="msg-head">
-                <span class="sender">Fajar Hidayat</span>
-                <span class="badge p4">⚪ Noise</span>
-                <span class="ts">10:31</span>
-              </div>
-              <div class="msg-text">Anyone wants to grab lunch at warteg bawah? 😄</div>
-            </div>
-          </div>
+        <div class="msg-text"><span style="font-weight:600;color:var(--text)">${esc(m.sender)}</span>: ${esc(m.text)}</div>
+      </div>`;
+  } else {
+    const init = m.sender.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
+    const col  = isRead ? '#b0b8c1' : COLORS[m.sender.charCodeAt(0) % COLORS.length];
+    row.innerHTML = `
+      <div class="msg-avatar" style="background:${col}">${esc(init)}</div>
+      <div class="msg-body">
+        <div class="msg-header">
+          <span class="msg-sender">${esc(m.sender)}</span>
+          ${badgeHtml}
+          <span class="msg-time">${esc(m.time)}</span>
         </div>
-      </div>
-    </div>
+        <div class="msg-text">${esc(m.text)}</div>
+      </div>`;
+  }
+  c.appendChild(row);
+}
 
-    <!-- Popup + GChat side by side -->
-    <div style="margin-top:36px; display:flex; gap:32px; flex-wrap:wrap; align-items:flex-start;">
-      <div>
-        <div class="section-label" style="margin-bottom:12px;">Extension Popup</div>
-        <div class="popup-demo">
-          <div class="popup-head">
-            <div class="popup-logo">GP</div>
-            <span>GChat Priority Filter</span>
-            <div class="ptoggle"></div>
-          </div>
-          <div class="popup-counts">
-            <div class="pcount p1"><span class="n">3</span>🔴</div>
-            <div class="pcount p2"><span class="n">7</span>🟡</div>
-            <div class="pcount p3"><span class="n">14</span>🟢</div>
-            <div class="pcount p4"><span class="n">28</span>⚪</div>
-          </div>
-          <div class="popup-sec">
-            <div class="popup-sec-title">Show Messages</div>
-            <div class="frow"><label><input type="checkbox" checked> 🔴 Urgent</label><span class="fcount p1">3</span></div>
-            <div class="frow"><label><input type="checkbox" checked> 🟡 Action Needed</label><span class="fcount p2">7</span></div>
-            <div class="frow"><label><input type="checkbox" checked> 🟢 FYI</label><span class="fcount p3">14</span></div>
-            <div class="frow"><label><input type="checkbox"> ⚪ Noise</label><span class="fcount p4">28</span></div>
-          </div>
-          <div class="popup-sec">
-            <div class="popup-sec-title">API Key</div>
-            <input style="width:100%;padding:6px 8px;border:1px solid #dadce0;border-radius:5px;font-size:12px;font-family:monospace;margin-bottom:6px;" type="password" value="sk-ant-api03-••••••••" readonly/>
-            <button style="width:100%;padding:7px;background:#1a73e8;color:white;border:none;border-radius:5px;font-size:12px;font-weight:600;cursor:pointer;">Save Key</button>
-          </div>
-        </div>
-      </div>
-      <div style="flex:1; min-width:240px;">
-        <div class="section-label" style="margin-bottom:12px;">How the filter works</div>
-        <div style="display:flex; flex-direction:column; gap:12px;">
-          <div class="card">
-            <strong>⚪ Noise filter OFF</strong>
-            <p style="font-size:13px;color:var(--gray);margin-top:4px;">28 noise messages get <code>display:none</code> instantly. Zero GChat DOM nodes removed — only hidden.</p>
-          </div>
-          <div class="card">
-            <strong>🔴 Urgent highlight</strong>
-            <p style="font-size:13px;color:var(--gray);margin-top:4px;">P1 rows get a red left-border and subtle background to stand out even while scrolling fast.</p>
-          </div>
-          <div class="card">
-            <strong>✏️ Manual override</strong>
-            <p style="font-size:13px;color:var(--gray);margin-top:4px;">Click any badge to re-classify. Override persists in <code>chrome.storage.local</code> and survives page reloads.</p>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
+function setBadge(msgId, priority) {
+  // Update store
+  for (const msgs of channelStore.values()) {
+    const m = msgs.find(m => m.msgId === msgId);
+    if (m) { m.priority = priority; break; }
+  }
+  // Update DOM data attribute
+  const row = [...document.querySelectorAll('.msg-row')].find(r => r.dataset.msgId === msgId);
+  if (row) {
+    row.dataset.priority = priority;
+    applyFilterRow(row);
+    // If this row is in a virtual view (Mentions/Starred), patch the badge HTML live
+    if (row.dataset.virtual === '1') {
+      const header = row.querySelector('.msg-header');
+      if (header) {
+        header.querySelector('.badge')?.remove();
+        if (priority && VM_BADGE_CLS[priority]) {
+          const badge = document.createElement('span');
+          badge.className = `badge ${VM_BADGE_CLS[priority]}`;
+          badge.style.cssText = 'cursor:default;font-size:10px;padding:1px 6px;';
+          badge.textContent = VM_BADGE_LBL[priority];
+          const timeEl = header.querySelector('.msg-time');
+          timeEl ? header.insertBefore(badge, timeEl) : header.appendChild(badge);
+        }
+      }
+    }
+  }
+  updateSidebarIndicators();
+  updateCounts();
+}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function scrollBottom(){const c=document.getElementById('chat-messages');c.scrollTop=c.scrollHeight;}
+async function classifyBatch(messages){
+  const apiKey=getKey();
+  const ctx=getCtx();
+  for(let i=0;i<messages.length;i+=10){
+    const batch=messages.slice(i,i+10);
+    // Demo mode — no API key needed
+    if(!apiKey){
+      await sleep(700+Math.random()*600);
+      batch.forEach(({msgId,text,dummyPriority})=>setBadge(msgId,dummyPriority||keywordClassify(text)));
+      continue;
+    }
+    try{const res=await callAPI(batch,apiKey,ctx);res.forEach(({msgId,priority})=>setBadge(msgId,priority));}
+    catch(err){
+      console.warn('[GCPF]',err.message);
+      batch.forEach(({msgId})=>setBadge(msgId,'P4_NOISE'));
+      if(err.message.includes('401'))console.warn('[GCPF] Invalid API key');
+    }
+  }
+}
+// Simple keyword fallback for typed messages in demo mode
+function keywordClassify(text){
+  const t=text.toLowerCase();
+  if(/urgent|asap|down|crash|error|drop|broken|incident|breach|sla|failed|spike/.test(t))return'P1_URGENT';
+  if(/can you|could you|please check|need your|sign off|approve|request|review|analysis|data for/.test(t))return'P2_ACTION';
+  if(/fyi|update|report|summary|ready|shared|attached|deployed|launched|done/.test(t))return'P3_FYI';
+  return'P4_NOISE';
+}
+function sleep(ms){return new Promise(r=>setTimeout(r,ms));}
+async function callAPI(messages,apiKey,ctx){
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),5000);
+  try{
+    const res=await fetch('https://api.deepseek.com/v1/chat/completions',{
+      method:'POST',
+      headers:{'Authorization':`Bearer ${apiKey}`,'Content-Type':'application/json'},
+      body:JSON.stringify({model:'deepseek-chat',max_tokens:50,temperature:0,messages:[{role:'system',content:sysPrompt(ctx)},{role:'user',content:userPrompt(messages,ctx.name)}]}),
+      signal:controller.signal,
+    });
+    if(!res.ok)throw new Error(`API error ${res.status}`);
+    const data=await res.json();
+    const lines=data.choices[0].message.content.trim().split('\n').map(l=>l.trim());
+    return messages.map((m,i)=>({msgId:m.msgId,priority:VALID.includes(lines[i])?lines[i]:'P3_FYI'}));
+  }finally{
+    clearTimeout(timer);
+  }
+}
+function userPrompt(messages,userName){
+  const fn=(userName||'').trim().split(' ')[0].toLowerCase();
+  return'Classify these messages. Reply with one code per line, in order.\n\n'+messages.map((m,i)=>{
+    const txt=m.text.slice(0,200);
+    const mentioned=fn&&txt.toLowerCase().includes('@'+fn);
+    return(i+1)+'. '+(mentioned?'[MENTIONED] ':'')+txt;
+  }).join('\n');
+}
+function sysPrompt(ctx){
+  const{name,title,team,scope}=ctx;
+  if(!name&&!title&&!team&&!scope)return`You are a message priority classifier for a quick commerce operations team.
 
-  <!-- AI PROMPT -->
-  <div class="section" id="prompt">
-    <div class="section-label">AI Prompt Engineering</div>
-    <div class="section-title">Designed for quick commerce domain accuracy</div>
-    <p class="section-sub">DeepSeek V3 was chosen for its speed and cost. The system prompt embeds quick commerce vocabulary so domain-specific signals (GMV, riders, dark stores) are weighted correctly.</p>
+Classify the message into exactly ONE of these categories:
+- P1_URGENT: Operational incidents, system down, SLA breach, urgent escalation, anything needing immediate action
+- P2_ACTION: Requires response or decision today, data requests, approvals, questions directed at you
+- P3_FYI: Updates, reports, announcements, informational — no action needed
+- P4_NOISE: Social, off-topic, casual conversation, memes, non-work chat
 
-    <div style="margin-top:28px; display:flex; flex-direction:column; gap:20px;">
+Quick commerce context: GMV, orders, riders, dark stores, cancellations, promotions, dashboards, data pipelines are high-signal keywords.
 
-      <!-- System prompt -->
-      <div>
-        <div style="font-size:12px; font-weight:600; color:var(--gray); margin-bottom:8px; text-transform:uppercase; letter-spacing:0.5px;">System Prompt (verbatim)</div>
-        <div class="prompt-card">
-          <div class="prompt-header">
-            <div class="dot" style="background:#ff5f57;"></div>
-            <div class="dot" style="background:#ffbd2e;"></div>
-            <div class="dot" style="background:#28c840;"></div>
-            <span>classifier.js — SYSTEM_PROMPT</span>
-          </div>
-          <div class="prompt-body">
-<span class="c-key">You are</span> a message priority classifier for a quick commerce operations team.<br><br>
-Classify the message into exactly <span class="c-em">ONE</span> of these categories:<br>
-<span class="c-str">- P1_URGENT</span>: Operational incidents, system down, SLA breach, urgent escalation, anything needing immediate action<br>
-<span class="c-str">- P2_ACTION</span>: Requires response or decision today, data requests, approvals, questions directed at you<br>
-<span class="c-str">- P3_FYI</span>: Updates, reports, announcements, informational — no action needed<br>
-<span class="c-str">- P4_NOISE</span>: Social, off-topic, casual conversation, memes, non-work chat<br><br>
-<span class="c-comment">// Domain context — teaches the model quick commerce vocabulary</span><br>
-Quick commerce context: <span class="c-num">GMV, orders, riders, dark stores, cancellations,<br>
-promotions, dashboards, data pipelines</span> are high-signal keywords.<br><br>
-Reply with <span class="c-em">ONLY</span> the category code per message, one per line, in order.<br>
-No explanation.
-          </div>
-        </div>
-      </div>
+Reply with ONLY the category code per message, one per line, in order. No explanation.`;
+  const identity=[name,title&&`a ${title}`,team&&`on the ${team} team`].filter(Boolean).join(', ');
+  return`You are a personal message priority classifier for ${identity}.
+${scope?`Their areas of responsibility: ${scope}\n`:''}
+Classify each message from ${name||'this user'}'s personal perspective:
 
-      <!-- Batch format -->
-      <div class="grid-2">
-        <div>
-          <div style="font-size:12px; font-weight:600; color:var(--gray); margin-bottom:8px; text-transform:uppercase; letter-spacing:0.5px;">User Message (batch of ≤10)</div>
-          <div class="prompt-card">
-            <div class="prompt-header">
-              <div class="dot" style="background:#ff5f57;"></div>
-              <div class="dot" style="background:#ffbd2e;"></div>
-              <div class="dot" style="background:#28c840;"></div>
-              <span>Request</span>
-            </div>
-            <div class="prompt-body" style="font-size:12px;">
-<span class="c-comment">Classify these messages. Reply with<br>one code per line, in order.</span><br><br>
-<span class="c-num">1.</span> <span class="c-str">Orders stuck in pending 15 min</span><br>
-<span class="c-num">2.</span> <span class="c-str">Can you check GMV drop in Bandung?</span><br>
-<span class="c-num">3.</span> <span class="c-str">Weekly KPI report is ready</span><br>
-<span class="c-num">4.</span> <span class="c-str">Anyone wants lunch? 😄</span>
-            </div>
-          </div>
-        </div>
-        <div>
-          <div style="font-size:12px; font-weight:600; color:var(--gray); margin-bottom:8px; text-transform:uppercase; letter-spacing:0.5px;">DeepSeek Response</div>
-          <div class="prompt-card">
-            <div class="prompt-header">
-              <div class="dot" style="background:#ff5f57;"></div>
-              <div class="dot" style="background:#ffbd2e;"></div>
-              <div class="dot" style="background:#28c840;"></div>
-              <span>Response — 4 tokens total</span>
-            </div>
-            <div class="prompt-body" style="font-size:12px;">
-<span style="color:#d93025; font-weight:700;">P1_URGENT</span><br>
-<span style="color:#b06000; font-weight:700;">P2_ACTION</span><br>
-<span style="color:#1e8e3e; font-weight:700;">P3_FYI</span><br>
-<span style="color:#5f6368; font-weight:700;">P4_NOISE</span>
-            </div>
-          </div>
-        </div>
-      </div>
+Priority rules:
 
-      <!-- Prompt design decisions -->
-      <div class="card">
-        <strong style="display:block; margin-bottom:12px;">Why this prompt design?</strong>
-        <div style="display:flex; flex-direction:column; gap:10px; font-size:14px;">
-          <div>✅ <strong>Batching (≤10 msgs / call)</strong> — reduces API calls by 10×, keeps latency under 2s per batch</div>
-          <div>✅ <strong>Domain vocabulary injection</strong> — "GMV", "riders", "dark stores" teach DeepSeek the quick commerce context without fine-tuning</div>
-          <div>✅ <strong>Code-only response</strong> — <code>max_tokens: 50</code>, one code per line → near-zero parsing cost, no hallucination risk</div>
-          <div>✅ <strong>Temperature = 0</strong> — deterministic classification, same message always gets same badge</div>
-          <div>✅ <strong>200-char truncation</strong> — long messages rarely add classification signal beyond the first sentence; keeps token cost minimal</div>
-        </div>
-      </div>
-    </div>
-  </div>
+P1_URGENT — requires their immediate action:
+  • Time-critical issue directly within their domain (CVR drop, broken feature, data incident)
+  • [MENTIONED] + urgent content (e.g. "@${name||'User'} dashboard down can you check now?")
 
-  <!-- ARCHITECTURE FLOW -->
-  <div class="section">
-    <div class="section-label">Technical Architecture</div>
-    <div class="section-title">Chrome Extension MV3 · Vanilla JS · No dependencies</div>
-    <p class="section-sub">All classification happens client-side → DeepSeek API. No backend, no data retention, no third-party scripts.</p>
+P2_ACTION — requires their response or decision today:
+  • Work request, approval, or question within their domain or directed at them
+  • [MENTIONED] + action-required content (e.g. "@${name||'User'} can you share the report?")
 
-    <div class="flow">
-      <div class="flow-step">
-        <div class="flow-icon">🌐</div>
-        <div class="flow-lbl">1 · Detect</div>
-        <div class="flow-desc">MutationObserver on GChat DOM, debounced 500ms</div>
-      </div>
-      <div class="flow-arrow">→</div>
-      <div class="flow-step">
-        <div class="flow-icon">📝</div>
-        <div class="flow-lbl">2 · Extract</div>
-        <div class="flow-desc">Parse sender + text, truncate to 200 chars</div>
-      </div>
-      <div class="flow-arrow">→</div>
-      <div class="flow-step">
-        <div class="flow-icon">⏳</div>
-        <div class="flow-lbl">3 · Loading</div>
-        <div class="flow-desc">Inject ⏳ badge immediately while API call is in-flight</div>
-      </div>
-      <div class="flow-arrow">→</div>
-      <div class="flow-step">
-        <div class="flow-icon">🤖</div>
-        <div class="flow-lbl">4 · Classify</div>
-        <div class="flow-desc">Service worker batches ≤10 msgs → DeepSeek API</div>
-      </div>
-      <div class="flow-arrow">→</div>
-      <div class="flow-step">
-        <div class="flow-icon">🏷️</div>
-        <div class="flow-lbl">5 · Badge</div>
-        <div class="flow-desc">Replace ⏳ with 🔴/🟡/🟢/⚪ — results cached in memory</div>
-      </div>
-      <div class="flow-arrow">→</div>
-      <div class="flow-step">
-        <div class="flow-icon">🎛️</div>
-        <div class="flow-lbl">6 · Filter</div>
-        <div class="flow-desc">Popup filter hides rows via CSS class, stats update live</div>
-      </div>
-    </div>
+P3_FYI — good to know, no action needed:
+  • Informational updates relevant to their field
+  • Urgent incidents outside their domain — someone else handles it, NOT their P1
+  • [MENTIONED] + informational content (e.g. "@${name||'User'} FYI the deck is ready")
 
-    <div class="grid-2" style="margin-top:24px;">
-      <div class="card">
-        <strong style="display:block; margin-bottom:10px;">Key technical decisions</strong>
-        <div style="font-size:13px; display:flex; flex-direction:column; gap:7px; color:var(--gray);">
-          <div>• <strong style="color:var(--text);">Service worker (MV3)</strong> — handles API calls off main thread, no UI blocking</div>
-          <div>• <strong style="color:var(--text);">Session-scoped result cache</strong> — same message ID never hits API twice per session</div>
-          <div>• <strong style="color:var(--text);">Stable DOM selectors</strong> — <code>[data-message-id]</code> → <code>[role="listitem"]</code> fallback, resilient to GChat class name changes</div>
-          <div>• <strong style="color:var(--text);">Non-destructive injection</strong> — only <code>insertAdjacentElement</code>, never modifies existing GChat nodes</div>
-        </div>
-      </div>
-      <div class="card">
-        <strong style="display:block; margin-bottom:10px;">Cost estimate</strong>
-        <div style="font-size:13px; display:flex; flex-direction:column; gap:7px; color:var(--gray);">
-          <div>• DeepSeek-V3: ~$0.07 / 1M input tokens</div>
-          <div>• 200-char message ≈ 60 input tokens</div>
-          <div>• 100 messages/day per user ≈ 6,000 tokens</div>
-          <div>• Cost per user per day: <strong style="color:var(--green);">≈ $0.0015</strong></div>
-          <div>• 10× batching reduces API calls to ~10/day</div>
-          <div style="margin-top:4px;"><strong style="color:var(--text);">Effectively free for personal use.</strong></div>
-        </div>
-      </div>
-    </div>
-  </div>
+P4_NOISE — safely ignored:
+  • Social chat, off-topic, unrelated to their work
+  • [MENTIONED] + social/casual content — mention does NOT change this
 
-  <!-- PRIVACY -->
-  <div class="section" id="privacy">
-    <div class="section-label">Privacy &amp; Safety</div>
-    <div class="section-title">Zero message retention. Zero backend.</div>
-    <p class="section-sub">Designed to pass enterprise IT security review from day one.</p>
+Key rule: [MENTIONED] is a relevance signal, not an automatic priority boost. The content and urgency of the message still determine the level.
 
-    <div class="card" style="margin-top:28px;">
-      <div class="privacy-item">
-        <div class="privacy-icon">✂️</div>
-        <div>
-          <strong>200-character truncation</strong>
-          <p>Message text is sliced to 200 chars before any API call. Long messages rarely add classification signal beyond the opening line — and this cap minimizes data exposure.</p>
-        </div>
-      </div>
-      <div class="privacy-item">
-        <div class="privacy-icon">🔑</div>
-        <div>
-          <strong>User-managed API key</strong>
-          <p>The DeepSeek API key is stored in <code>chrome.storage.local</code> — encrypted at rest by Chrome. It is only ever sent to <code>api.deepseek.com</code>. Never logged, never proxied.</p>
-        </div>
-      </div>
-      <div class="privacy-item">
-        <div class="privacy-icon">🗄️</div>
-        <div>
-          <strong>No message content in storage</strong>
-          <p>Only <code>messageId → priority</code> override pairs are written to storage. No message text, no sender names, no timestamps are ever persisted outside the browser session.</p>
-        </div>
-      </div>
-      <div class="privacy-item">
-        <div class="privacy-icon">🚫</div>
-        <div>
-          <strong>No backend, no analytics, no tracking</strong>
-          <p>The extension makes exactly one type of external request: <code>POST api.deepseek.com/v1/chat/completions</code> with truncated text snippets. There is no telemetry, no crash reporting, no usage tracking.</p>
-        </div>
-      </div>
-    </div>
-  </div>
+Quick commerce context: GMV, orders, riders, dark stores, cancellations, promotions, dashboards, data pipelines are high-signal keywords.
 
-  <!-- SUCCESS METRICS -->
-  <div class="section">
-    <div class="section-label">Success Metrics</div>
-    <div class="section-title">What "working well" looks like</div>
-    <div class="grid-3" style="margin-top:28px;">
-      <div class="card"><div class="kpi"><div class="num">&lt; 2s</div><div class="lbl">Badge render from message appearing in DOM</div></div></div>
-      <div class="card"><div class="kpi"><div class="num">≥ 85%</div><div class="lbl">Classification accuracy on quick commerce messages</div></div></div>
-      <div class="card"><div class="kpi"><div class="num">-30%</div><div class="lbl">Target reduction in time spent on low-priority messages</div></div></div>
-    </div>
-  </div>
+Reply with ONLY the category code per message, one per line, in order. No explanation.`;
+}
+let visible=new Set(VALID);
+// ── SELECT ALL / NONE ────────────────────────────────────────────────────────
+function selectAllFilters() {
+  document.querySelectorAll('.pf-chip').forEach(c => { c.classList.add('on'); c.classList.remove('off'); });
+  applyFilter();
+}
+function selectNoneFilters() {
+  document.querySelectorAll('.pf-chip').forEach(c => { c.classList.remove('on'); c.classList.add('off'); });
+  applyFilter();
+}
 
-  <!-- INSTALL -->
-  <div class="section" id="install">
-    <div class="section-label">How to Install</div>
-    <div class="section-title">Load unpacked in 4 steps</div>
+// ── UNREAD + SIDEBAR INDICATORS ──────────────────────────────────────────────
 
-    <div class="card" style="margin-top:28px;">
-      <div class="install-step">
-        <div class="step-num">1</div>
-        <div>
-          <strong>Clone or download the repo</strong>
-          <p>Get the source code as a folder on your machine.</p>
-        </div>
-      </div>
-      <div class="install-step">
-        <div class="step-num">2</div>
-        <div>
-          <strong>Open Chrome Extensions</strong>
-          <p>Navigate to <code>chrome://extensions</code> and toggle <strong>Developer mode</strong> on (top right).</p>
-        </div>
-      </div>
-      <div class="install-step">
-        <div class="step-num">3</div>
-        <div>
-          <strong>Load the extension</strong>
-          <p>Click <strong>Load unpacked</strong> → select the repo root folder (where <code>manifest.json</code> lives).</p>
-        </div>
-      </div>
-      <div class="install-step">
-        <div class="step-num">4</div>
-        <div>
-          <strong>Add your API key</strong>
-          <p>Click the extension icon in Chrome toolbar → paste your <a href="https://platform.deepseek.com" style="color:var(--blue);">DeepSeek API key</a> → Save. Open Google Chat and watch badges appear.</p>
-        </div>
-      </div>
-    </div>
-  </div>
+const PRIORITY_COLORS = {
+  P1_URGENT: '#d93025',
+  P2_ACTION: '#f9ab00',
+  P3_FYI:    '#1e8e3e',
+  P4_NOISE:  '#9aa0a6',
+};
+const PRIORITY_ORDER = ['P1_URGENT','P2_ACTION','P3_FYI','P4_NOISE'];
 
-</div><!-- /container -->
+function markRead(msgId) {
+  readMsgs.add(msgId);
+  for (const msgs of channelStore.values()) {
+    const m = msgs.find(m => m.msgId === msgId);
+    if (m) { m.read = true; break; }
+  }
+  updateSidebarIndicators(); updateCounts();
+}
 
-<!-- FOOTER -->
-<footer>
-  <div style="margin-bottom:6px;">
-    <strong>GChat Priority Filter</strong> — Built for the Astro Personal AI Challenge · June 2026
-  </div>
-  <div>Author: <strong>Irwan Gunawan</strong> · Data Analyst, Quick Commerce · irwangunawan845@gmail.com</div>
-  <div style="margin-top:8px;">Powered by <strong>DeepSeek V3 (deepseek-chat)</strong> · Chrome Extension MV3 · Vanilla JS</div>
-  <a class="submit-cta" href="https://bit.ly/AstroPersonalAI" target="_blank">Submit to Challenge →</a>
-</footer>
+function markChannelRead(channelId) {
+  (channelStore.get(channelId) || []).forEach(m => { readMsgs.add(m.msgId); m.read = true; });
+  updateSidebarIndicators(); updateCounts(); updateMentionCount();
+}
 
+function injectUnreadSeparator(scrollToIt = true) {
+  document.getElementById('unread-sep')?.remove();
+  const firstUnread = [...document.querySelectorAll('.msg-row')]
+    .find(r => !r.classList.contains('own') && !readMsgs.has(r.dataset.msgId));
+  if (!firstUnread) return;
+  const sep = document.createElement('div');
+  sep.id        = 'unread-sep';
+  sep.className = 'unread-sep';
+  sep.innerHTML = '<span>Unread</span>';
+  firstUnread.parentNode.insertBefore(sep, firstUnread);
+  if (scrollToIt) sep.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+function highestUnread(chId) {
+  const myName = getCtx().name || 'Irwan';
+  const unread = (channelStore.get(chId) || []).filter(m =>
+    !readMsgs.has(m.msgId) && m.sender !== myName && m.priority
+  );
+  return PRIORITY_ORDER.find(p => unread.some(m => m.priority === p)) || null;
+}
+
+const CH_BADGE_LABEL = { P1_URGENT:'🔴', P2_ACTION:'🟡', P3_FYI:'🟢', P4_NOISE:'⚪' };
+
+function updateSidebarIndicators() {
+  const filtered = visible.size < VALID.length;
+
+  for (const chId of Object.keys(CHANNEL_META)) {
+    const item = document.querySelector(`[data-ch="${chId}"]`);
+    if (!item) continue;
+
+    item.querySelector('.ch-ind')?.remove();
+    const highest = highestUnread(chId);
+
+    // Channel matches filter only when its HIGHEST unread priority is within the active filter.
+    // A channel with Urgent+Action unread is an "Urgent" channel — not an "Action" channel.
+    const hasMatch = highest !== null && visible.has(highest);
+    const isDimmed = filtered && !hasMatch && chId !== currentChannel;
+    item.classList.toggle('dimmed',    isDimmed);
+    item.classList.toggle('all-read', !highest && chId !== currentChannel);
+
+    if (highest && !isDimmed) {
+      const badge = document.createElement('span');
+      badge.className = 'ch-ind';
+      badge.textContent = CH_BADGE_LABEL[highest];
+      badge.style.cssText = `font-size:14px;`;
+      item.appendChild(badge);
+    }
+  }
+}
+
+function toggleChip(chip) {
+  const active = [...document.querySelectorAll('.pf-chip.on')];
+  // If this is already the only active chip → reset to All
+  if (active.length === 1 && active[0] === chip) {
+    selectAllFilters();
+    return;
+  }
+  // Single-select: only this chip on
+  document.querySelectorAll('.pf-chip').forEach(c => { c.classList.remove('on'); c.classList.add('off'); });
+  chip.classList.add('on');
+  chip.classList.remove('off');
+  applyFilter();
+}
+function applyFilter(){
+  visible=new Set([...document.querySelectorAll('.pf-chip.on')].map(c=>c.dataset.code));
+  // Filter only affects sidebar — chat messages always fully visible
+  updateCounts();
+  updateSidebarIndicators();
+}
+function applyFilterRow(row){ /* no-op: filter no longer hides chat messages */ }
+function toggleFilter(code){
+  const chip=document.querySelector(`.pf-chip[data-code="${code}"]`);
+  if(chip)toggleChip(chip);
+}
+function updateCounts(){
+  // Show UNREAD counts across all channels
+  const c={P1_URGENT:0,P2_ACTION:0,P3_FYI:0,P4_NOISE:0};
+  const myName = getCtx().name || 'Irwan';
+  for (const msgs of channelStore.values()) {
+    msgs.forEach(m => {
+      if (!readMsgs.has(m.msgId) && m.sender !== myName && m.priority in c) c[m.priority]++;
+    });
+  }
+  document.getElementById('count-p1').textContent=c.P1_URGENT;
+  document.getElementById('count-p2').textContent=c.P2_ACTION;
+  document.getElementById('count-p3').textContent=c.P3_FYI;
+  document.getElementById('count-p4').textContent=c.P4_NOISE;
+}
+const menu=document.getElementById('override-menu');
+function showOvr(badge,msgId){
+  activeOvr=msgId;
+  const{bottom,left}=badge.getBoundingClientRect();
+  menu.style.top=`${bottom+4}px`;menu.style.left=`${left}px`;menu.style.display='block';
+  const cur=[...document.querySelectorAll('.msg-row')].find(r=>r.dataset.msgId===msgId)?.dataset.priority;
+  menu.querySelectorAll('.override-item').forEach(it=>it.classList.toggle('current',it.dataset.code===cur));
+}
+menu.querySelectorAll('.override-item').forEach(it=>{it.addEventListener('click',()=>{if(activeOvr)setBadge(activeOvr,it.dataset.code);menu.style.display='none';activeOvr=null;});});
+document.addEventListener('click',e=>{if(!menu.contains(e.target)){menu.style.display='none';activeOvr=null;}});
+</script>
 </body>
 </html>

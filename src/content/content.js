@@ -2,34 +2,23 @@
 
 // ─── STATE ────────────────────────────────────────────────────────────────────
 
-const seenIds         = new Set();                                           // messageId dedup
-const MAX_SEEN        = 1000;                                                // evict oldest when exceeded
-const pendingQueue    = [];                                                  // messages awaiting classification
-const pendingElements = new Map();                                           // messageId → DOM element
-let   currentFilter   = ['P1_URGENT', 'P2_ACTION', 'P3_FYI', 'P4_NOISE']; // active visibility list
-let   overrideMap     = {};                                                 // messageId → user-chosen priority
-let   activeMenu      = null;                                               // one menu open at a time
-let   isEnabled       = true;                                               // master on/off switch
+const seenIds         = new Set();   // messageId dedup
+const MAX_SEEN        = 1000;        // evict oldest when exceeded
+const pendingQueue    = [];          // messages awaiting classification
+const pendingElements = new Map();   // messageId → DOM element
+let   overrideMap     = {};          // messageId → user-chosen priority
+let   isEnabled       = true;        // master on/off switch
 
 // ─── BOOT ─────────────────────────────────────────────────────────────────────
 
 const observer = new MutationObserver(debounce(scanForNewMessages, 500));
 observer.observe(document.body, { childList: true, subtree: true });
 
-// Load overrides + filter together, then do first scan
-Promise.all([
-  chrome.storage.local.get(['gcpf_overrides', 'gcpf_enabled']),
-  chrome.storage.session.get('gcpf_filter'),
-]).then(([{ gcpf_overrides, gcpf_enabled }, { gcpf_filter }]) => {
-  if (gcpf_overrides)             overrideMap   = gcpf_overrides;
-  if (Array.isArray(gcpf_filter)) currentFilter = gcpf_filter;
-  if (gcpf_enabled === false)     isEnabled     = false;
+// Load overrides + enabled state, then do first scan
+chrome.storage.local.get(['gcpf_overrides', 'gcpf_enabled']).then(({ gcpf_overrides, gcpf_enabled }) => {
+  if (gcpf_overrides)         overrideMap = gcpf_overrides;
+  if (gcpf_enabled === false) isEnabled   = false;
   scanForNewMessages();
-});
-
-// Dismiss override menu when clicking anywhere outside it
-document.addEventListener('click', (e) => {
-  if (activeMenu && !activeMenu.contains(e.target)) dismissMenu();
 });
 
 // ─── SCAN ─────────────────────────────────────────────────────────────────────
@@ -79,7 +68,7 @@ function parseMessage(el) {
   const messageId =
     el.dataset.messageId ||
     el.getAttribute('data-id') ||
-    generateStableId(el);
+    generateStableId();
 
   if (seenIds.has(messageId)) return null;
 
@@ -129,11 +118,9 @@ function isSystemMessage(el) {
   return label.includes('joined') || label.includes('left the space');
 }
 
-function generateStableId(el) {
-  // Session-stable fallback: sibling index + text length
-  const idx = Array.from(el.parentElement?.children || []).indexOf(el);
-  const len = (el.innerText || '').length;
-  return `gcpf-${idx}-${len}`;
+let _fallbackIdCounter = 0;
+function generateStableId() {
+  return `gcpf-fallback-${++_fallbackIdCounter}`;
 }
 
 // ─── DEDUPLICATION ────────────────────────────────────────────────────────────
@@ -149,73 +136,17 @@ function markSeen(el, messageId) {
   }
 }
 
-// ─── BADGE INJECTION ──────────────────────────────────────────────────────────
+// ─── PRIORITY STAMPING ────────────────────────────────────────────────────────
+// Classification result is stamped on the DOM element via data-gcpf-priority.
+// Priority is surfaced in the popup stats — not injected visually into GChat.
 
-const BADGE_LABEL = {
-  P1_URGENT: '🔴 Urgent',
-  P2_ACTION: '🟡 Action',
-  P3_FYI:    '🟢 FYI',
-  P4_NOISE:  '⚪ Noise',
-};
-
-const BADGE_MOD = {
-  P1_URGENT: 'gcpf-badge--p1',
-  P2_ACTION: 'gcpf-badge--p2',
-  P3_FYI:    'gcpf-badge--p3',
-  P4_NOISE:  'gcpf-badge--p4',
-};
-
-function injectLoadingBadge(el) {
-  try {
-    if (!el || el.querySelector('.gcpf-badge')) return;
-    const anchor = findSenderEl(el);
-    if (!anchor) return;
-    const badge = document.createElement('span');
-    badge.className   = 'gcpf-badge gcpf-badge--loading';
-    badge.textContent = '⏳';
-    anchor.insertAdjacentElement('afterend', badge);
-  } catch (err) {
-    console.warn('[GCPF] Loading badge error:', err.message);
-  }
-}
-
-function injectBadge(el, priority) {
+function stampPriority(el, priority) {
   try {
     if (!el || !el.isConnected) return;
-
-    el.querySelector('.gcpf-badge')?.remove();
-
-    const badge = document.createElement('span');
-    badge.className   = `gcpf-badge ${BADGE_MOD[priority] ?? 'gcpf-badge--p4'}`;
-    badge.textContent = BADGE_LABEL[priority] ?? '⚪';
-    badge.dataset.gcpfPriority = priority;
-
     el.dataset.gcpfPriority = priority;
-
-    if (priority === 'P1_URGENT') el.classList.add('gcpf-highlight--p1');
-    else                          el.classList.remove('gcpf-highlight--p1');
-
-    el.classList.toggle('gcpf-hidden', !currentFilter.includes(priority));
-
-    const anchor = findSenderEl(el);
-    if (anchor) anchor.insertAdjacentElement('afterend', badge);
-    else        el.prepend(badge);
-
-    badge.addEventListener('click', (e) => {
-      e.stopPropagation();
-      showOverrideMenu(badge, el);
-    });
   } catch (err) {
-    console.warn('[GCPF] Badge injection error:', err.message);
+    console.warn('[GCPF] Priority stamp error:', err.message);
   }
-}
-
-function findSenderEl(el) {
-  return (
-    el.querySelector('[data-hovercard-id]') ||
-    el.querySelector('[data-name]') ||
-    null
-  );
 }
 
 // ─── QUEUE & BATCH ────────────────────────────────────────────────────────────
@@ -224,7 +155,6 @@ function enqueueBatch(messages) {
   for (const msg of messages) {
     pendingElements.set(msg.messageId, msg.element);
     pendingQueue.push({ messageId: msg.messageId, text: msg.text });
-    injectLoadingBadge(msg.element); // immediate ⏳ feedback
   }
   scheduleFlush();
 }
@@ -251,6 +181,8 @@ function sendBatch(messages) {
       }
       if (response?.type === 'CLASSIFY_RESULT') {
         handleResults(response.results);
+        // Clean up any pendingElements not covered by the response (partial result guard)
+        messages.forEach(m => pendingElements.delete(m.messageId));
       }
     }
   );
@@ -258,77 +190,16 @@ function sendBatch(messages) {
 
 function handleResults(results) {
   for (const { messageId, priority } of results) {
-    // User override wins over AI classification
     const finalPriority = overrideMap[messageId] ?? priority;
-    injectBadge(pendingElements.get(messageId), finalPriority);
+    stampPriority(pendingElements.get(messageId), finalPriority);
     pendingElements.delete(messageId);
   }
 }
 
-// ─── MANUAL OVERRIDE ──────────────────────────────────────────────────────────
-
-const OVERRIDE_OPTIONS = [
-  { code: 'P1_URGENT', label: '🔴 Urgent' },
-  { code: 'P2_ACTION', label: '🟡 Action Needed' },
-  { code: 'P3_FYI',    label: '🟢 FYI' },
-  { code: 'P4_NOISE',  label: '⚪ Noise' },
-];
-
-function showOverrideMenu(badge, rowEl) {
-  dismissMenu();
-
-  const messageId     = rowEl.dataset.gcpfMessageId;
-  const currentCode   = rowEl.dataset.gcpfPriority;
-  const { bottom, left } = badge.getBoundingClientRect();
-
-  const menu = document.createElement('div');
-  menu.className  = 'gcpf-override-menu';
-  menu.style.top  = `${bottom + 4}px`;
-  menu.style.left = `${left}px`;
-
-  for (const { code, label } of OVERRIDE_OPTIONS) {
-    const btn = document.createElement('button');
-    btn.textContent  = code === currentCode ? `${label} ✓` : label;
-    btn.style.fontWeight = code === currentCode ? '700' : '';
-    btn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      applyOverride(rowEl, messageId, code);
-      dismissMenu();
-    });
-    menu.appendChild(btn);
-  }
-
-  document.body.appendChild(menu);
-  activeMenu = menu;
-}
-
-function dismissMenu() {
-  activeMenu?.remove();
-  activeMenu = null;
-}
-
-function applyOverride(rowEl, messageId, priority) {
-  // Update in-memory map
-  overrideMap[messageId] = priority;
-
-  // Persist to storage (content scripts write chrome.storage.local directly)
-  chrome.storage.local.get('gcpf_overrides', ({ gcpf_overrides }) => {
-    chrome.storage.local.set({
-      gcpf_overrides: { ...(gcpf_overrides || {}), [messageId]: priority },
-    });
-  });
-
-  // Re-inject badge with new priority (also updates highlight + filter)
-  injectBadge(rowEl, priority);
-}
-
 // ─── FILTER & STATS ───────────────────────────────────────────────────────────
 
-function applyFilter(visible) {
-  currentFilter = visible;
-  document.querySelectorAll('[data-gcpf-priority]').forEach(el => {
-    el.classList.toggle('gcpf-hidden', !visible.includes(el.dataset.gcpfPriority));
-  });
+function applyFilter(_visible) {
+  // Filter controls sidebar dimming in popup — no DOM changes in content script (F-29)
 }
 
 function getStats() {

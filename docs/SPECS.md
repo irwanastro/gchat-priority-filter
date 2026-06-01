@@ -127,7 +127,7 @@ All communication between content script ↔ service worker uses `chrome.runtime
 
 **Headers:**
 ```
-Authorization: Bearer {user_api_key}
+Authorization: Bearer {DEFAULT_API_KEY}
 Content-Type: application/json
 ```
 
@@ -169,70 +169,45 @@ P4_NOISE
 ```javascript
 // chrome.storage.local — persists across sessions
 {
-  "gcpf_api_key": "sk-ant-...",           // Encrypted at rest by Chrome
   "gcpf_overrides": {                      // User manual overrides
     "messageId_abc": "P1_URGENT",
     "messageId_def": "P2_ACTION"
   },
-  "gcpf_enabled": true                     // Master on/off switch
+  "gcpf_enabled": true,                    // Master on/off switch
+  "gcpf_user_context": {                   // User profile for personalised classification
+    "name": "Irwan",
+    "title": "Lead Data Analyst",
+    "team": "Buyer Experience",
+    "scope": "recommendation system, search ranking, campaigns"
+  }
 }
 
 // chrome.storage.session — cleared on browser close
 {
   "gcpf_filter": ["P1_URGENT", "P2_ACTION", "P3_FYI", "P4_NOISE"]  // Active filter
 }
+
+// API key — hardcoded as DEFAULT_API_KEY in service-worker.js (not stored)
 ```
 
 ---
 
-## 6. CSS Badge Spec
+## 6. DOM Stamping
 
-```css
-/* Base badge — injected after sender name */
-.gcpf-badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 2px 8px;
-  border-radius: 12px;
-  font-size: 11px;
-  font-weight: 600;
-  margin-left: 6px;
-  vertical-align: middle;
-  user-select: none;
-  cursor: pointer;
-  transition: opacity 0.2s;
-}
+Classification results are stamped on message row elements via a data attribute.
+No visual styles are injected into GChat message rows.
 
-.gcpf-badge--p1 { background: #fce8e6; color: #d93025; }
-.gcpf-badge--p2 { background: #fef7e0; color: #b06000; }
-.gcpf-badge--p3 { background: #e6f4ea; color: #1e8e3e; }
-.gcpf-badge--p4 { background: #f1f3f4; color: #5f6368; }
-.gcpf-badge--loading { background: #f1f3f4; color: #9aa0a6; }
+```javascript
+// content.js stamps priority after classification
+el.dataset.gcpfPriority = 'P1_URGENT'; // | P2_ACTION | P3_FYI | P4_NOISE
 
-/* P1 message row highlight */
-.gcpf-highlight--p1 {
-  border-left: 3px solid #d93025 !important;
-  padding-left: 8px;
-  background: rgba(217, 48, 37, 0.04);
-}
-
-/* Override dropdown */
-.gcpf-override-menu {
-  position: absolute;
-  z-index: 9999;
-  background: white;
-  border: 1px solid #dadce0;
-  border-radius: 8px;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-  padding: 4px 0;
-  min-width: 140px;
-}
-
-/* Hidden by filter */
-.gcpf-hidden {
-  display: none !important;
-}
+// popup.js reads counts via GET_STATS
+document.querySelectorAll('[data-gcpf-priority]').forEach(el => {
+  counts[el.dataset.gcpfPriority]++;
+});
 ```
+
+Priority is surfaced to the user through the **extension popup sidebar**, not inline in chat.
 
 ---
 
@@ -297,12 +272,12 @@ If a message arrives while a batch is in-flight, it joins the next batch.
 
 | File | Responsibility |
 |---|---|
-| `content.js` | DOM observation, message extraction, badge injection, filter application, message passing |
+| `content.js` | DOM observation, message extraction, classification, priority stamping on DOM elements |
 | `service-worker.js` | DeepSeek API calls, batching, retry logic, caching results |
 | `popup.js` | Filter UI, settings UI, stats display, relay messages to content |
 | `classifier.js` | Build prompt string, parse API response string → array of codes |
 | `storage.js` | Typed wrappers around `chrome.storage.local` and `.session` |
-| `content.css` | All injected styles — badges, highlights, override menus |
+| `content.css` | Intentionally minimal — no visual injection into GChat |
 | `popup.html/css` | Extension popup UI only |
 
 **No file should do another file's job.** Keep concerns separated.

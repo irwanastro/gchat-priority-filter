@@ -28,24 +28,24 @@ To inspect the service worker: chrome://extensions → click "service worker" li
 manifest.json               MV3 config — "type": "module" on service worker required for ES imports
 src/
   content/
-    content.js              MutationObserver, DOM parsing, badge injection, filter hiding (Phases 2–6)
-    content.css             All injected styles — badges, highlight, override menu, .gcpf-hidden
+    content.js              MutationObserver, DOM parsing, classification, priority stamping on DOM elements
+    content.css             Minimal — classification surfaced via popup, no visual injection into GChat
   background/
     service-worker.js       DeepSeek API calls, batch classification, retry logic
   popup/
-    popup.html / .js / .css Extension popup — filter checkboxes, stats counts, API key input
+    popup.html / .js / .css Extension popup — filter checkboxes, stats counts, user profile
   utils/
     classifier.js           buildPrompt(messages[]) → string, parseResponse(text, n) → string[]
-    storage.js              Typed chrome.storage wrappers — getApiKey, setApiKey, getFilter, getOverrides, setOverride
+    storage.js              Typed chrome.storage wrappers — getFilter, getOverrides, setOverride, getUserContext
 docs/
   PLAN.md                   Phase checklist (1–8) — check off tasks as completed
   SPECS.md                  Data models, message protocol, API contract, CSS spec, DOM strategy
   UI_DESIGN.html            Visual reference for all UI components and states
 ```
 
-**Message flow:** `content.js` observes DOM → batches ≤10 messages → `chrome.runtime.sendMessage({type:'CLASSIFY_BATCH'})` → `service-worker.js` calls DeepSeek API → returns `{type:'CLASSIFY_RESULT', results:[]}` → `content.js` injects badges.
+**Message flow:** `content.js` observes DOM → batches ≤10 messages → `chrome.runtime.sendMessage({type:'CLASSIFY_BATCH'})` → `service-worker.js` calls DeepSeek API → returns `{type:'CLASSIFY_RESULT', results:[]}` → `content.js` stamps `data-gcpf-priority` on DOM elements → popup reads stats via `GET_STATS`.
 
-**Popup → content:** `chrome.tabs.sendMessage({type:'SET_FILTER', visible:[]})` to show/hide message rows.
+**Priority surfacing:** Classification results shown in popup stats counts only. No visual injection into GChat message rows.
 
 ---
 
@@ -54,8 +54,8 @@ docs/
 1. **Privacy** — truncate message text to 200 chars before any API call. Never write message content to storage.
 2. **Non-destructive DOM** — only `insertAdjacentElement` / `appendChild`. Never mutate or remove GChat nodes.
 3. **No npm / no bundler** — vanilla JS only. No `eval()`.
-4. **API key** — `chrome.storage.local` only. Never hardcoded, never sent anywhere except `api.deepseek.com`.
-5. **Graceful degradation** — on any API failure show neutral `⚪` badge. Never throw uncaught errors in content script.
+4. **API key** — hardcoded as `DEFAULT_API_KEY` in `service-worker.js`. Never sent anywhere except `api.deepseek.com`.
+5. **Graceful degradation** — on any API failure default to `P4_NOISE`. Never throw uncaught errors in content script.
 6. **MV3** — service workers not background pages.
 
 ---
@@ -86,12 +86,9 @@ Quick commerce high-signal keywords: GMV, orders, riders, dark store, cancellati
 
 ## CSS Classes (injected into GChat DOM)
 
-`.gcpf-badge` + modifier `--p1/--p2/--p3/--p4/--loading` — inline priority badge  
-`.gcpf-highlight--p1` — red left-border on P1 message rows  
-`.gcpf-hidden` — `display:none !important` applied by filter  
-`.gcpf-override-menu` — absolute-positioned dropdown for manual re-label  
+`data-gcpf-priority` — data attribute stamped on classified message rows (used by popup stats)
 
-All styles defined in `content.css`. Do not add inline styles to injected elements.
+No visual styles injected into GChat. `content.css` is intentionally empty.
 
 ---
 

@@ -12,6 +12,11 @@
     <div class="toggle on" id="toggle-enabled" title="Enable / disable"></div>
   </header>
 
+  <!-- API key warning — hidden by default, shown when key missing/invalid -->
+  <div id="api-warning" style="display:none;background:#fce8e6;color:#c5221f;font-size:11px;padding:6px 10px;border-radius:6px;margin:6px 10px 0;">
+    ⚠️ <span id="api-warning-text">API key missing — add it to service-worker.js</span>
+  </div>
+
   <!-- Stats -->
   <div class="stats" id="stats">
     <div class="stat" data-priority="P1_URGENT">🔴 <span id="count-p1">0</span></div>
@@ -22,11 +27,12 @@
 
   <!-- Filter -->
   <section class="section">
-    <h2>Show messages</h2>
-    <label><input type="checkbox" value="P1_URGENT" checked> 🔴 Urgent</label>
-    <label><input type="checkbox" value="P2_ACTION" checked> 🟡 Action Needed</label>
-    <label><input type="checkbox" value="P3_FYI" checked> 🟢 FYI</label>
-    <label><input type="checkbox" value="P4_NOISE" checked> ⚪ Noise</label>
+    <h2>Focus on priority</h2>
+    <label><input type="radio" name="filter" value="ALL" checked> All</label>
+    <label><input type="radio" name="filter" value="P1_URGENT"> 🔴 Urgent only</label>
+    <label><input type="radio" name="filter" value="P2_ACTION"> 🟡 Action only</label>
+    <label><input type="radio" name="filter" value="P3_FYI"> 🟢 FYI only</label>
+    <label><input type="radio" name="filter" value="P4_NOISE"> ⚪ Noise only</label>
   </section>
 
   <!-- Your Profile -->
@@ -40,13 +46,6 @@
     <p id="profile-status"></p>
   </section>
 
-  <!-- Settings -->
-  <section class="section">
-    <h2>API Key</h2>
-    <input type="password" id="api-key" placeholder="sk-ant-..."/>
-    <button id="save-key">Save</button>
-    <p id="save-status"></p>
-  </section>
 
   <script src="popup.js"></script>
 </body>
